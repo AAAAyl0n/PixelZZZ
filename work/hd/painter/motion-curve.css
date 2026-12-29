@@ -1,0 +1,21 @@
+#motionPanel .motionCurve{--curveA:var(--blue);--curveB:#8554d9;min-width:0}
+#motionPanel .motionCurve .curvePad{background:#fafbfd;border:1px solid var(--edge);border-radius:9px;padding:12px}
+#motionPanel .motionCurve .curvePlot{position:relative;height:clamp(74px,10vh,104px)}
+#motionPanel .motionCurve svg{display:block;width:100%;height:100%;overflow:visible}
+#motionPanel .motionCurve path{fill:none;vector-effect:non-scaling-stroke}
+#motionPanel .curveGrid{stroke:#e4e8f0}
+#motionPanel .curveReference{stroke:#bfc8d9;stroke-dasharray:3 4}
+#motionPanel .curveArm{stroke-width:1.5;opacity:.64}
+#motionPanel .curveStroke{stroke:var(--blue);stroke-width:2;stroke-linecap:round}
+#motionPanel .motionCurve button{border:0;padding:0;gap:5px;min-width:0;opacity:1;--handle:var(--curveA)}
+#motionPanel .motionCurve button:last-child{--handle:var(--curveB)}
+#motionPanel .motionCurve .curveHandle{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:50%;background:transparent;touch-action:none;cursor:grab;outline:0}
+#motionPanel .curveHandle:before{content:"";width:8px;height:8px;background:#fff;border:2px solid var(--handle);border-radius:50%}
+#motionPanel .curveHandle:is(:hover,:focus){z-index:1}
+#motionPanel .curveHandle:is(:hover,:focus):before{box-shadow:0 0 0 3px #176ff522}
+#motionPanel .curveHandle:active{cursor:grabbing}
+#motionPanel .curveHandle:active:before{background:var(--handle)}
+#motionPanel .motionCurve .curveReadout{display:flex;justify-content:space-between;gap:4px;margin-top:3px}
+#motionPanel .curveReadout button{height:20px;font:11px Consolas,monospace;color:#616a7e}
+#motionPanel .curveReadout button:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--handle)}
+#motionPanel .motionCurve.isLocked{opacity:.58}

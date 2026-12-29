@@ -1,0 +1,19 @@
+#stage[data-mode="0"] #rush{
+ display:block;position:absolute;right:2.35%;bottom:3.65%;width:clamp(59px,7.5%,110px);
+ max-width:none;min-height:0;min-width:0;height:auto;aspect-ratio:100/106;
+ padding:0;border:0;border-radius:50%;background:none;box-shadow:none;
+ filter:drop-shadow(0 2px 2px #11101a63);user-select:none;touch-action:none;
+}
+#stage #rush[hidden]{display:none!important}
+#stage #rush svg{display:block;width:100%;height:100%;pointer-events:none;stroke:none}
+#rush .dashKey{font:900 15px Arial,"Microsoft YaHei",sans-serif}
+#dashSeconds{font:italic 900 34px Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-1.5px}
+#rush.cooling #dashRunner{opacity:.12}
+#stage #rush[aria-disabled="true"]{cursor:default}
+#stage #rush:focus-visible{outline:2px solid white;outline-offset:3px}
+#stage #rush:not([aria-disabled="true"]):hover #dashRunner{filter:drop-shadow(0 0 3px #daff6688)}
+#stage #rush:not([aria-disabled="true"]):active svg{transform:scale(.95)}
+@media(pointer:coarse){
+ #stage[data-mode="0"] #rush{width:clamp(47px,11%,94px);right:calc(6% + var(--attack-width));bottom:8.5%}
+ #rush .dashKey{font-size:17px}
+}

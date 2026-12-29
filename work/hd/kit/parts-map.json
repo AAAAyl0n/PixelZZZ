@@ -1,0 +1,2606 @@
+{
+  "profile": {
+    "rect": [
+      4,
+      1,
+      14,
+      14
+    ],
+    "pivot": [
+      7,
+      13
+    ],
+    "source": {
+      "n": 908,
+      "xy": [
+        21,
+        8
+      ],
+      "phase": [
+        658.57,
+        213.32
+      ]
+    }
+  },
+  "angle": {
+    "rect": [
+      26,
+      1,
+      14,
+      14
+    ],
+    "pivot": [
+      7,
+      13
+    ],
+    "source": {
+      "n": 904,
+      "xy": [
+        22,
+        8
+      ],
+      "phase": [
+        658.52,
+        213.39
+      ]
+    }
+  },
+  "front": {
+    "rect": [
+      47,
+      1,
+      15,
+      14
+    ],
+    "pivot": [
+      7,
+      13
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        21,
+        8
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "back": {
+    "rect": [
+      70,
+      2,
+      14,
+      13
+    ],
+    "pivot": [
+      7,
+      13
+    ],
+    "source": {
+      "n": 470,
+      "xy": [
+        17,
+        8
+      ],
+      "phase": [
+        658.64,
+        213.35
+      ]
+    }
+  },
+  "north": {
+    "rect": [
+      92,
+      1,
+      14,
+      14
+    ],
+    "pivot": [
+      7,
+      13
+    ],
+    "source": {
+      "n": 1044,
+      "xy": [
+        17,
+        6
+      ],
+      "phase": [
+        662.02,
+        220.13
+      ]
+    }
+  },
+  "locks": {
+    "rect": [
+      118,
+      2,
+      6,
+      12
+    ],
+    "pivot": [
+      4,
+      0
+    ],
+    "source": {
+      "n": 470,
+      "xy": [
+        16,
+        20
+      ],
+      "phase": [
+        658.64,
+        213.35
+      ]
+    }
+  },
+  "tail": {
+    "rect": [
+      8,
+      19,
+      5,
+      13
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 470,
+      "xy": [
+        23,
+        20
+      ],
+      "phase": [
+        658.64,
+        213.35
+      ]
+    }
+  },
+  "tailShort": {
+    "rect": [
+      31,
+      20,
+      4,
+      11
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 412,
+      "xy": [
+        26,
+        19
+      ],
+      "phase": [
+        644.96,
+        223.63
+      ]
+    }
+  },
+  "tailMove": {
+    "rect": [
+      50,
+      20,
+      10,
+      10
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 904,
+      "xy": [
+        32,
+        20
+      ],
+      "phase": [
+        658.52,
+        213.39
+      ]
+    }
+  },
+  "hairSide": {
+    "rect": [
+      75,
+      21,
+      4,
+      9
+    ],
+    "pivot": [
+      1,
+      0
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        31,
+        20
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "hairFar": {
+    "rect": [
+      96,
+      21,
+      5,
+      8
+    ],
+    "pivot": [
+      4,
+      0
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        19,
+        20
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "bodyF": {
+    "rect": [
+      116,
+      21,
+      10,
+      8
+    ],
+    "pivot": [
+      5,
+      6
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        23,
+        21
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "bodyA": {
+    "rect": [
+      6,
+      38,
+      9,
+      8
+    ],
+    "pivot": [
+      4,
+      6
+    ],
+    "source": {
+      "n": 904,
+      "xy": [
+        25,
+        21
+      ],
+      "phase": [
+        658.52,
+        213.39
+      ]
+    }
+  },
+  "bodyW": {
+    "rect": [
+      28,
+      38,
+      9,
+      8
+    ],
+    "pivot": [
+      4,
+      6
+    ],
+    "source": {
+      "n": 1074,
+      "xy": [
+        19,
+        19
+      ],
+      "phase": [
+        658.6,
+        216.81
+      ],
+      "note": "reflected tunic without sleeves"
+    }
+  },
+  "bodyB": {
+    "rect": [
+      50,
+      38,
+      10,
+      9
+    ],
+    "pivot": [
+      5,
+      7
+    ],
+    "source": {
+      "n": 470,
+      "xy": [
+        19,
+        21
+      ],
+      "phase": [
+        658.64,
+        213.35
+      ]
+    }
+  },
+  "bodyN": {
+    "rect": [
+      71,
+      38,
+      12,
+      8
+    ],
+    "pivot": [
+      5,
+      6
+    ],
+    "source": {
+      "n": 1044,
+      "xy": [
+        19,
+        19
+      ],
+      "phase": [
+        662.02,
+        220.13
+      ]
+    }
+  },
+  "legsF": {
+    "rect": [
+      93,
+      39,
+      12,
+      7
+    ],
+    "pivot": [
+      6,
+      0
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        22,
+        27
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "legsW": {
+    "rect": [
+      115,
+      39,
+      12,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "n": 904,
+      "xy": [
+        22,
+        27
+      ],
+      "phase": [
+        658.52,
+        213.39
+      ]
+    }
+  },
+  "legsB": {
+    "rect": [
+      6,
+      56,
+      10,
+      7
+    ],
+    "pivot": [
+      4,
+      0
+    ],
+    "source": {
+      "n": 470,
+      "xy": [
+        20,
+        28
+      ],
+      "phase": [
+        658.64,
+        213.35
+      ]
+    }
+  },
+  "legsN": {
+    "rect": [
+      25,
+      56,
+      15,
+      6
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "n": 1044,
+      "xy": [
+        16,
+        25
+      ],
+      "phase": [
+        662.02,
+        220.13
+      ]
+    }
+  },
+  "stepA": {
+    "rect": [
+      48,
+      56,
+      14,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "n": 400,
+      "xy": [
+        18,
+        24
+      ],
+      "phase": [
+        610.91,
+        223.54
+      ]
+    }
+  },
+  "stepB": {
+    "rect": [
+      71,
+      56,
+      12,
+      7
+    ],
+    "pivot": [
+      5,
+      0
+    ],
+    "source": {
+      "n": 412,
+      "xy": [
+        20,
+        25
+      ],
+      "phase": [
+        644.96,
+        223.63
+      ]
+    }
+  },
+  "stride": {
+    "rect": [
+      92,
+      56,
+      14,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "n": 812,
+      "xy": [
+        18,
+        28
+      ],
+      "phase": [
+        658.58,
+        213.41
+      ]
+    }
+  },
+  "load": {
+    "rect": [
+      114,
+      55,
+      14,
+      8
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "n": 926,
+      "xy": [
+        18,
+        25
+      ],
+      "phase": [
+        658.63,
+        213.4
+      ]
+    }
+  },
+  "chop": {
+    "rect": [
+      3,
+      73,
+      15,
+      6
+    ],
+    "pivot": [
+      4,
+      0
+    ],
+    "source": {
+      "n": 940,
+      "xy": [
+        21,
+        22
+      ],
+      "phase": [
+        638.16,
+        233.69
+      ]
+    }
+  },
+  "runArm": {
+    "rect": [
+      29,
+      73,
+      8,
+      7
+    ],
+    "pivot": [
+      6,
+      1
+    ],
+    "source": {
+      "n": 400,
+      "xy": [
+        15,
+        19
+      ],
+      "phase": [
+        610.91,
+        223.54
+      ]
+    }
+  },
+  "lowArm": {
+    "rect": [
+      52,
+      72,
+      5,
+      8
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        30,
+        22
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "leftArm": {
+    "rect": [
+      75,
+      73,
+      4,
+      7
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        21,
+        22
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "elbow": {
+    "rect": [
+      96,
+      73,
+      6,
+      6
+    ],
+    "pivot": [
+      3,
+      0
+    ],
+    "source": {
+      "n": 904,
+      "xy": [
+        28,
+        22
+      ],
+      "phase": [
+        658.52,
+        213.39
+      ]
+    }
+  },
+  "sleeve": {
+    "rect": [
+      118,
+      74,
+      6,
+      5
+    ],
+    "pivot": [
+      3,
+      1
+    ],
+    "source": {
+      "n": 412,
+      "xy": [
+        18,
+        20
+      ],
+      "phase": [
+        644.96,
+        223.63
+      ]
+    }
+  },
+  "fist": {
+    "rect": [
+      9,
+      91,
+      4,
+      4
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "n": 940,
+      "xy": [
+        19,
+        22
+      ],
+      "phase": [
+        638.16,
+        233.69
+      ]
+    }
+  },
+  "grip": {
+    "rect": [
+      31,
+      91,
+      4,
+      4
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "n": 524,
+      "xy": [
+        23,
+        26
+      ],
+      "phase": [
+        658.61,
+        213.37
+      ]
+    }
+  },
+  "blade": {
+    "rect": [
+      46,
+      90,
+      18,
+      6
+    ],
+    "pivot": [
+      2,
+      3
+    ],
+    "source": {
+      "n": 470,
+      "xy": [
+        24,
+        27
+      ],
+      "phase": [
+        658.64,
+        213.35
+      ]
+    }
+  },
+  "sabre": {
+    "rect": [
+      66,
+      90,
+      22,
+      7
+    ],
+    "pivot": [
+      3,
+      4
+    ],
+    "source": {
+      "n": 878,
+      "xy": [
+        24,
+        26
+      ],
+      "phase": [
+        658.57,
+        213.34
+      ]
+    }
+  },
+  "knife": {
+    "rect": [
+      94,
+      90,
+      9,
+      6
+    ],
+    "pivot": [
+      1,
+      2
+    ],
+    "source": {
+      "n": 505,
+      "xy": [
+        25,
+        28
+      ],
+      "phase": [
+        658.61,
+        213.34
+      ]
+    }
+  },
+  "knife2": {
+    "rect": [
+      117,
+      91,
+      7,
+      4
+    ],
+    "pivot": [
+      1,
+      2
+    ],
+    "source": {
+      "n": 505,
+      "xy": [
+        26,
+        24
+      ],
+      "phase": [
+        658.61,
+        213.34
+      ]
+    }
+  },
+  "dirk": {
+    "rect": [
+      5,
+      108,
+      12,
+      5
+    ],
+    "pivot": [
+      8,
+      2
+    ],
+    "source": {
+      "n": 524,
+      "xy": [
+        17,
+        27
+      ],
+      "phase": [
+        658.61,
+        213.37
+      ]
+    }
+  },
+  "sabreFront": {
+    "rect": [
+      27,
+      108,
+      11,
+      5
+    ],
+    "pivot": [
+      9,
+      0
+    ],
+    "source": {
+      "n": 894,
+      "xy": [
+        13,
+        28
+      ],
+      "phase": [
+        658.6,
+        213.37
+      ]
+    }
+  },
+  "sabreSide": {
+    "rect": [
+      48,
+      108,
+      14,
+      4
+    ],
+    "pivot": [
+      14,
+      2
+    ],
+    "source": {
+      "n": 904,
+      "xy": [
+        10,
+        26
+      ],
+      "phase": [
+        658.52,
+        213.39
+      ]
+    }
+  },
+  "high": {
+    "rect": [
+      70,
+      107,
+      13,
+      6
+    ],
+    "pivot": [
+      -2,
+      2
+    ],
+    "source": {
+      "n": 926,
+      "xy": [
+        30,
+        15
+      ],
+      "phase": [
+        658.63,
+        213.4
+      ]
+    }
+  },
+  "bodyE": {
+    "rect": [
+      93,
+      106,
+      11,
+      8
+    ],
+    "pivot": [
+      6,
+      6
+    ],
+    "source": {
+      "n": 1074,
+      "xy": [
+        19,
+        19
+      ],
+      "phase": [
+        658.6,
+        216.81
+      ]
+    }
+  },
+  "armE": {
+    "rect": [
+      119,
+      106,
+      4,
+      8
+    ],
+    "pivot": [
+      3,
+      1
+    ],
+    "source": {
+      "n": 1074,
+      "xy": [
+        20,
+        21
+      ],
+      "phase": [
+        658.6,
+        216.81
+      ]
+    }
+  },
+  "legsE": {
+    "rect": [
+      5,
+      124,
+      11,
+      7
+    ],
+    "pivot": [
+      5,
+      0
+    ],
+    "source": {
+      "n": 1074,
+      "xy": [
+        20,
+        25
+      ],
+      "phase": [
+        658.6,
+        216.81
+      ]
+    }
+  },
+  "sabreE": {
+    "rect": [
+      26,
+      125,
+      13,
+      5
+    ],
+    "pivot": [
+      -1,
+      0
+    ],
+    "source": {
+      "n": 1074,
+      "xy": [
+        22,
+        27
+      ],
+      "phase": [
+        658.6,
+        216.81
+      ]
+    }
+  },
+  "tailE": {
+    "rect": [
+      52,
+      121,
+      6,
+      12
+    ],
+    "pivot": [
+      4,
+      0
+    ],
+    "source": {
+      "n": 1074,
+      "xy": [
+        17,
+        18
+      ],
+      "phase": [
+        658.6,
+        216.81
+      ]
+    }
+  },
+  "squat": {
+    "rect": [
+      70,
+      125,
+      14,
+      5
+    ],
+    "pivot": [
+      5,
+      0
+    ],
+    "source": {
+      "n": 960,
+      "xy": [
+        21,
+        24
+      ],
+      "phase": [
+        617.73,
+        230.3
+      ]
+    }
+  },
+  "reachBack": {
+    "rect": [
+      93,
+      124,
+      11,
+      7
+    ],
+    "pivot": [
+      3,
+      0
+    ],
+    "source": {
+      "n": 926,
+      "xy": [
+        20,
+        20
+      ],
+      "phase": [
+        658.63,
+        213.4
+      ]
+    }
+  },
+  "waitBack": {
+    "rect": [
+      116,
+      124,
+      10,
+      6
+    ],
+    "pivot": [
+      5,
+      0
+    ],
+    "source": {
+      "n": 918,
+      "xy": [
+        23,
+        23
+      ],
+      "phase": [
+        658.57,
+        213.36
+      ]
+    }
+  },
+  "lowerBack": {
+    "rect": [
+      5,
+      141,
+      12,
+      6
+    ],
+    "pivot": [
+      3,
+      0
+    ],
+    "source": {
+      "n": 934,
+      "xy": [
+        19,
+        22
+      ],
+      "phase": [
+        658.59,
+        213.38
+      ]
+    }
+  },
+  "lowStep": {
+    "rect": [
+      25,
+      141,
+      16,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "n": 934,
+      "xy": [
+        15,
+        27
+      ],
+      "phase": [
+        658.59,
+        213.38
+      ]
+    }
+  },
+  "lowChest": {
+    "rect": [
+      50,
+      141,
+      9,
+      7
+    ],
+    "pivot": [
+      6,
+      0
+    ],
+    "source": {
+      "n": 940,
+      "xy": [
+        18,
+        19
+      ],
+      "phase": [
+        638.16,
+        233.69
+      ]
+    }
+  },
+  "lowHand": {
+    "rect": [
+      74,
+      141,
+      6,
+      6
+    ],
+    "pivot": [
+      3,
+      3
+    ],
+    "source": {
+      "n": 940,
+      "xy": [
+        18,
+        21
+      ],
+      "phase": [
+        638.16,
+        233.69
+      ]
+    }
+  },
+  "follow": {
+    "rect": [
+      94,
+      141,
+      10,
+      7
+    ],
+    "pivot": [
+      6,
+      0
+    ],
+    "source": {
+      "n": 944,
+      "xy": [
+        17,
+        19
+      ],
+      "phase": [
+        648.39,
+        230.26
+      ]
+    }
+  },
+  "lowBoot": {
+    "rect": [
+      113,
+      142,
+      15,
+      5
+    ],
+    "pivot": [
+      6,
+      0
+    ],
+    "source": {
+      "n": 944,
+      "xy": [
+        18,
+        24
+      ],
+      "phase": [
+        648.39,
+        230.26
+      ]
+    }
+  },
+  "swingTail": {
+    "rect": [
+      6,
+      156,
+      10,
+      10
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 926,
+      "xy": [
+        25,
+        19
+      ],
+      "phase": [
+        658.63,
+        213.4
+      ]
+    }
+  },
+  "holdTail": {
+    "rect": [
+      30,
+      157,
+      5,
+      9
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 940,
+      "xy": [
+        26,
+        18
+      ],
+      "phase": [
+        638.16,
+        233.69
+      ]
+    }
+  },
+  "twin": {
+    "rect": [
+      51,
+      158,
+      8,
+      7
+    ],
+    "pivot": [
+      6,
+      1
+    ],
+    "source": {
+      "n": 537,
+      "xy": [
+        16,
+        27
+      ],
+      "phase": [
+        658.61,
+        213.36
+      ]
+    }
+  },
+  "twist": {
+    "rect": [
+      71,
+      158,
+      12,
+      7
+    ],
+    "pivot": [
+      6,
+      0
+    ],
+    "source": {
+      "n": 537,
+      "xy": [
+        14,
+        23
+      ],
+      "phase": [
+        658.61,
+        213.36
+      ]
+    }
+  },
+  "runGrip": {
+    "rect": [
+      95,
+      158,
+      8,
+      7
+    ],
+    "pivot": [
+      6,
+      1
+    ],
+    "source": {
+      "n": 400,
+      "xy": [
+        15,
+        19
+      ],
+      "phase": [
+        610.91,
+        223.54
+      ]
+    }
+  },
+  "trouser": {
+    "rect": [
+      118,
+      158,
+      6,
+      7
+    ],
+    "pivot": [
+      3,
+      1
+    ],
+    "source": {
+      "note": "articulated from trouser colours"
+    }
+  },
+  "boot": {
+    "rect": [
+      8,
+      175,
+      5,
+      7
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "articulated from trouser colours"
+    }
+  },
+  "shoe": {
+    "rect": [
+      31,
+      177,
+      4,
+      3
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "articulated from trouser colours"
+    }
+  },
+  "upper": {
+    "rect": [
+      53,
+      175,
+      4,
+      6
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "inferred under sleeves"
+    }
+  },
+  "lower": {
+    "rect": [
+      75,
+      176,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "inferred under sleeves"
+    }
+  },
+  "sabreEnd": {
+    "rect": [
+      97,
+      175,
+      4,
+      7
+    ],
+    "pivot": [
+      1,
+      1
+    ],
+    "source": {
+      "n": 892,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "swordEnd": {
+    "rect": [
+      118,
+      174,
+      5,
+      8
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "n": 892,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "upperSide": {
+    "rect": [
+      9,
+      193,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "n": 1074,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "lowerSide": {
+    "rect": [
+      31,
+      193,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "n": 1074,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "knuckle": {
+    "rect": [
+      53,
+      193,
+      4,
+      4
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "n": 892,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "knuckleFar": {
+    "rect": [
+      75,
+      193,
+      3,
+      4
+    ],
+    "pivot": [
+      1,
+      2
+    ],
+    "source": {
+      "n": 423,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "sleeveEnd": {
+    "rect": [
+      97,
+      193,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "n": 892,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "cuff": {
+    "rect": [
+      119,
+      193,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "n": 422,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "swordBack": {
+    "rect": [
+      3,
+      210,
+      16,
+      4
+    ],
+    "pivot": [
+      15,
+      2
+    ],
+    "source": {
+      "n": 422,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "swordArc": {
+    "rect": [
+      25,
+      209,
+      16,
+      6
+    ],
+    "pivot": [
+      15,
+      2
+    ],
+    "source": {
+      "n": 423,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "swordCross": {
+    "rect": [
+      50,
+      207,
+      9,
+      11
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "n": 425,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "swordSet": {
+    "rect": [
+      68,
+      210,
+      17,
+      4
+    ],
+    "pivot": [
+      1,
+      2
+    ],
+    "source": {
+      "n": 426,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "brace": {
+    "rect": [
+      96,
+      209,
+      5,
+      7
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "n": 892,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "steelTwin": {
+    "rect": [
+      114,
+      210,
+      13,
+      5
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "n": 524,
+      "note": "redrawn on measured grid"
+    }
+  },
+  "threeRight": {
+    "rect": [
+      3,
+      222,
+      16,
+      14
+    ],
+    "pivot": [
+      7,
+      13
+    ],
+    "source": {
+      "n": 892,
+      "xy": [
+        20,
+        8
+      ],
+      "phase": [
+        658.63,
+        213.35
+      ]
+    }
+  },
+  "turnLock": {
+    "rect": [
+      30,
+      225,
+      5,
+      8
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 422,
+      "xy": [
+        19,
+        17
+      ],
+      "phase": [
+        665.49,
+        226.9
+      ]
+    }
+  },
+  "turnTail": {
+    "rect": [
+      53,
+      225,
+      4,
+      9
+    ],
+    "pivot": [
+      2,
+      0
+    ],
+    "source": {
+      "n": 422,
+      "xy": [
+        23,
+        17
+      ],
+      "phase": [
+        665.49,
+        226.9
+      ]
+    }
+  },
+  "turnElbow": {
+    "rect": [
+      75,
+      226,
+      4,
+      6
+    ],
+    "pivot": [
+      1,
+      0
+    ],
+    "source": {
+      "n": 422,
+      "xy": [
+        27,
+        18
+      ],
+      "phase": [
+        665.49,
+        226.9
+      ]
+    }
+  },
+  "turnHand": {
+    "rect": [
+      96,
+      225,
+      5,
+      8
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "n": 892,
+      "xy": [
+        21,
+        22
+      ],
+      "phase": [
+        658.63,
+        213.35
+      ]
+    }
+  },
+  "shoulderSE": {
+    "rect": [
+      116,
+      225,
+      10,
+      8
+    ],
+    "pivot": [
+      3,
+      6
+    ],
+    "source": {
+      "n": 892,
+      "xy": [
+        24,
+        21
+      ],
+      "phase": [
+        658.63,
+        213.35
+      ],
+      "note": "F892 shoulder with reflected F904 collar"
+    }
+  },
+  "nape": {
+    "rect": [
+      6,
+      244,
+      9,
+      4
+    ],
+    "pivot": [
+      6,
+      0
+    ],
+    "source": {
+      "n": 892,
+      "xy": [
+        21,
+        21
+      ],
+      "phase": [
+        658.63,
+        213.35
+      ]
+    }
+  },
+  "longHaft": {
+    "rect": [
+      29,
+      245,
+      7,
+      2
+    ],
+    "pivot": [
+      5,
+      1
+    ],
+    "source": {
+      "note": "two-hand sabre grip, based on F937-946"
+    }
+  },
+  "edgeOn": {
+    "rect": [
+      44,
+      245,
+      21,
+      3
+    ],
+    "pivot": [
+      3,
+      1
+    ],
+    "source": {
+      "note": "two-hand sabre grip, based on F937-946"
+    }
+  },
+  "raisedSleeve": {
+    "rect": [
+      75,
+      244,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "two-hand sabre grip, based on F937-946"
+    }
+  },
+  "frontGrip": {
+    "rect": [
+      97,
+      244,
+      4,
+      4
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "note": "two-hand sabre grip, based on F937-946"
+    }
+  },
+  "rearGrip": {
+    "rect": [
+      119,
+      244,
+      4,
+      4
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "note": "two-hand sabre grip, based on F937-946"
+    }
+  },
+  "easyUpper": {
+    "rect": [
+      9,
+      261,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "unarmed hand, adjusted for the west profile, F1074 sleeve palette"
+    }
+  },
+  "easyFore": {
+    "rect": [
+      31,
+      261,
+      4,
+      5
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "unarmed hand, adjusted for the west profile, F1074 sleeve palette"
+    }
+  },
+  "openHand": {
+    "rect": [
+      53,
+      262,
+      4,
+      3
+    ],
+    "pivot": [
+      2,
+      1
+    ],
+    "source": {
+      "note": "unarmed hand, adjusted for the west profile, F1074 sleeve palette"
+    }
+  },
+  "dirkOut": {
+    "rect": [
+      73,
+      261,
+      8,
+      4
+    ],
+    "pivot": [
+      1,
+      2
+    ],
+    "source": {
+      "note": "dagger guard silhouette, F505 / F518 / F524"
+    }
+  },
+  "dirkDown": {
+    "rect": [
+      96,
+      260,
+      6,
+      6
+    ],
+    "pivot": [
+      1,
+      1
+    ],
+    "source": {
+      "note": "dagger guard silhouette, F505 / F518 / F524"
+    }
+  },
+  "dirkLow": {
+    "rect": [
+      117,
+      261,
+      8,
+      5
+    ],
+    "pivot": [
+      1,
+      1
+    ],
+    "source": {
+      "note": "dagger guard silhouette, F505 / F518 / F524"
+    }
+  },
+  "dirkFar": {
+    "rect": [
+      7,
+      279,
+      7,
+      3
+    ],
+    "pivot": [
+      1,
+      1
+    ],
+    "source": {
+      "note": "dagger guard silhouette, F505 / F518 / F524"
+    }
+  },
+  "dirkUp": {
+    "rect": [
+      30,
+      277,
+      6,
+      7
+    ],
+    "pivot": [
+      1,
+      6
+    ],
+    "source": {
+      "note": "dagger guard silhouette, F505 / F518 / F524"
+    }
+  },
+  "dirkRear": {
+    "rect": [
+      50,
+      278,
+      9,
+      5
+    ],
+    "pivot": [
+      1,
+      4
+    ],
+    "source": {
+      "note": "dagger guard silhouette, F505 / F518 / F524"
+    }
+  },
+  "skirtToe": {
+    "rect": [
+      74,
+      279,
+      5,
+      2
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtHeel": {
+    "rect": [
+      97,
+      279,
+      4,
+      2
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtFoot": {
+    "rect": [
+      119,
+      279,
+      4,
+      2
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtLift": {
+    "rect": [
+      9,
+      296,
+      4,
+      2
+    ],
+    "pivot": [
+      2,
+      2
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtSide": {
+    "rect": [
+      26,
+      294,
+      13,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtQuarter": {
+    "rect": [
+      48,
+      294,
+      13,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtFront": {
+    "rect": [
+      70,
+      294,
+      14,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtAway": {
+    "rect": [
+      92,
+      294,
+      13,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtNorth": {
+    "rect": [
+      114,
+      294,
+      14,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtGather": {
+    "rect": [
+      4,
+      311,
+      13,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtPass": {
+    "rect": [
+      26,
+      311,
+      14,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtDrive": {
+    "rect": [
+      47,
+      311,
+      15,
+      7
+    ],
+    "pivot": [
+      9,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtReach": {
+    "rect": [
+      69,
+      311,
+      16,
+      7
+    ],
+    "pivot": [
+      9,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtFold": {
+    "rect": [
+      92,
+      311,
+      13,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtNear": {
+    "rect": [
+      114,
+      311,
+      14,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtFar": {
+    "rect": [
+      3,
+      328,
+      15,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtWake": {
+    "rect": [
+      26,
+      328,
+      14,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtReturn": {
+    "rect": [
+      47,
+      328,
+      15,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtToward": {
+    "rect": [
+      70,
+      328,
+      14,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtBehind": {
+    "rect": [
+      91,
+      328,
+      15,
+      7
+    ],
+    "pivot": [
+      7,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtFan": {
+    "rect": [
+      113,
+      328,
+      16,
+      7
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtPress": {
+    "rect": [
+      2,
+      345,
+      17,
+      6
+    ],
+    "pivot": [
+      9,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtGround": {
+    "rect": [
+      24,
+      346,
+      17,
+      5
+    ],
+    "pivot": [
+      10,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtSweep": {
+    "rect": [
+      47,
+      345,
+      16,
+      7
+    ],
+    "pivot": [
+      10,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  },
+  "skirtFall": {
+    "rect": [
+      70,
+      344,
+      14,
+      8
+    ],
+    "pivot": [
+      8,
+      0
+    ],
+    "source": {
+      "note": "Hand-drawn continuous cloth and footwear",
+      "frames": [
+        470,
+        894,
+        904,
+        908,
+        926,
+        940
+      ]
+    }
+  }
+}

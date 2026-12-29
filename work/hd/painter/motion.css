@@ -1,0 +1,87 @@
+#modeTabs button{padding-inline:12px;font-size:13px;height:34px;gap:6px}
+#modeTabs i svg{width:15px;height:15px}
+:host(.animating) .workspace,:host(.animating) #fileBox{display:none}
+#motionPanel{display:grid;min-height:0;grid-template-columns:clamp(206px,18vw,256px) minmax(0,1fr) clamp(244px,20vw,300px)}
+#motionPanel aside{gap:13px;padding:19px 16px;overflow:auto}
+#motionPanel .library{border-right:1px solid var(--edge)}
+#motionPanel .inspector{border-left:1px solid var(--edge)}
+#motionPanel hr{margin:4px 0;height:1px;min-height:1px}
+#motionPanel aside>*{flex:none}
+#motionPanel .row{justify-content:space-between}
+#motionPanel small{line-height:1.65}
+#motionPanel button,#motionPanel select{font-size:12px}
+#motionPanel button{padding-inline:10px}
+#motionPanel select{background:var(--soft);padding:5px 7px;border-radius:7px;height:30px}
+#mMoves{display:grid;gap:4px}
+#mMoves button{height:44px;text-align:left;justify-content:flex-start;font-size:13px}
+#mMoves small{margin-left:auto;color:inherit;opacity:.68;font:11px Consolas,monospace}
+#mMoves span{font:12px Consolas,monospace;color:var(--weak)}
+#mMoves button.on span{color:inherit}
+#mMoves button.changed:after,#mSteps button.changed:after{content:"";width:5px;height:5px;border-radius:50%;background:#10ae8a}
+#mSteps button{padding:0 5px;gap:3px}
+#mDirections{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#mDirections button{display:grid;gap:0;height:auto;padding:4px 0;justify-items:center;border:1px solid transparent}
+#mDirections button.on{border-color:var(--blue);background:#f3f8ff}
+#mDirections canvas{width:52px;height:52px}
+#mDirections div{display:grid;place-items:center;color:#acb5c4;font-size:23px}
+.motionMain{min-width:0;min-height:0;display:grid;grid-template-rows:56px minmax(100px,1fr) 157px}
+#motionPanel #mTools{padding:0 14px;gap:4px;justify-content:flex-start}
+.divider{width:1px;height:18px;background:var(--edge);margin:0 6px}.spacer{flex:1}
+#mZoom{font-variant-numeric:tabular-nums}
+#mBoard{position:relative;min-height:0;overflow:hidden;background:#f2f4f8;border-block:1px solid var(--edge)}
+#mScene,#mRuler{display:block;width:100%;height:100%;touch-action:none;image-rendering:auto}
+#mScene:focus{outline:none}
+#mBadge,#mTip{position:absolute;pointer-events:none;display:flex;gap:9px;align-items:center;background:#fffffff2;border-radius:9px;padding:6px 11px;color:#616a7e;white-space:nowrap;font-size:12px}
+#mBadge{left:14px;top:14px}#mBadge b{font-size:12px;color:#383f4e}
+#mTip{bottom:10px;left:50%;transform:translateX(-50%)}
+.motionTime{min-width:0;display:grid;grid-template-rows:36px minmax(48px,1fr) 20px;gap:7px;padding:12px 14px}
+#motionPanel .motionTime .row{justify-content:flex-start;gap:6px}
+#mPrev,#mNext{font:11px "Segoe UI Symbol"}#mTime{font:12px Consolas,monospace;white-space:nowrap}
+#mKey{color:var(--blue);background:var(--tint)}
+#mRuler{cursor:ew-resize;border-radius:6px;background:#f8f9fb}
+.marks span{color:var(--weak);font-size:11px;margin-right:6px;display:flex;gap:5px}
+.marks i{color:#00a881}.marks span:nth-child(2) i{color:#f79929}.marks span:nth-child(3) i{color:#986deb}
+#motionPanel #mClock{margin-left:auto;font-size:11px}
+.actions button{flex:1}
+#mFields{display:grid;gap:4px}.mLine{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:5px;align-items:center;min-width:0;font-size:12px}
+.mLine label{display:flex;align-items:center;gap:5px;color:#464e60}
+.mLine label:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--point)}
+.mLine.selected label{font-weight:700;color:#181c27}
+.mLine input{width:100%;min-width:0;background:var(--soft);font:13px Consolas,monospace;border-radius:7px;padding:5px;height:31px}
+.mLine input.changed{background:var(--tint);color:#125fc3}.mLine input:disabled{opacity:.51}
+#motionPanel #mScope,#motionPanel #mRule{font-size:12px}
+#mReset{color:#ac434e}#mReset:hover{background:#fff1f1}
+@media(max-height:800px){#motionPanel aside{gap:9px;padding:12px}#mDirections canvas{width:42px;height:42px}#mMoves button{height:38px}.motionMain{grid-template-rows:48px minmax(100px,1fr) 146px}.mLine input{height:28px}}
+@media(max-width:1110px){#modeTabs button{padding-inline:8px}#modeTabs i{display:none}#motionPanel{grid-template-columns:186px minmax(0,1fr) 225px}#motionPanel aside{padding-inline:11px}#motionPanel button{padding-inline:6px}#motionPanel #mTools,.motionTime{padding-inline:8px}}
+@media(max-width:975px){#motionPanel .motionTime .row{gap:2px}#motionPanel #mTools{gap:0}#motionPanel{grid-template-columns:165px minmax(0,1fr) 193px}#mDirections canvas{width:38px;height:38px}#motionPanel aside{padding-inline:8px}#mMoves button{height:36px}#motionPanel select{padding-inline:3px}#mTime{font-size:11px}#motionPanel button{padding-inline:5px}#motionPanel button svg{width:15px}#mBadge{left:6px;top:6px}}
+@media(max-width:860px){#heros canvas{display:none}#motionPanel{grid-template-columns:154px minmax(0,1fr) 183px}#motionPanel #mTools,.motionTime{padding-inline:5px}#motionPanel .motionTime button{padding-inline:4px}#motionPanel #mPrev,#motionPanel #mNext{padding-inline:6px}#mDirections canvas{width:34px;height:34px}#motionPanel aside{padding-inline:6px}#mMoves button{gap:5px}#mTime{font-size:10px}}
+@media(max-width:760px){#motionPanel{width:760px}}
+#motionPanel .inspector{gap:10px;padding-top:14px}
+#motionPanel .inspector .tabs button{padding-inline:3px}
+#motionPanel .inspector{padding-top:0;scroll-padding-top:82px}
+#mDirectionScope{position:sticky;top:0;z-index:4;background:white;padding:12px 0 8px;border-bottom:1px solid var(--edge)}
+#mDirectionScope.local #mScopeTitle{color:var(--blue)}
+#mDirectionTabs{margin-top:7px}
+#motionPanel #mDirectionTabs button{white-space:nowrap}
+#motionPanel #mDirectionTabs #mLocal{flex:1.55}
+#mDirections button.custom{position:relative}
+#mDirections button.custom:after{content:"";position:absolute;right:5px;top:5px;width:5px;height:5px;background:#0bad94;border-radius:50%}
+.motionMain{grid-template-rows:52px minmax(100px,1fr) auto}
+.motionTime{container-type:inline-size;grid-template-rows:36px 83px auto;padding-block:10px}
+.motionTime .marks{min-height:28px}
+#motionPanel .marks button{font-size:11px;height:24px;gap:5px;padding:0 7px;color:#626e84}
+#motionPanel .marks button.on{color:var(--blue)}
+#mBaseMark i{color:#7c89a2}#mEditMark i{color:#00a881}
+.marks span:nth-of-type(1) i{color:#f18439}.marks span:nth-of-type(2) i{color:#986deb}
+#mSeek{gap:4px;font-size:12px}
+#motionPanel #mSeek button{height:28px;width:26px;font:18px "Segoe UI";background:var(--soft);padding:0}
+#mFrame,#mRaw input{font:13px Consolas,monospace;background:var(--soft);padding:5px;border-radius:7px;min-width:0;height:29px}
+#mFrame{max-width:76px;flex:1}
+#mSegment{font:12px Consolas,monospace;white-space:nowrap}
+#mRaw{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+#mRaw label{font-size:11px;color:#566079;min-width:0}
+#mRaw input{display:block;width:100%;margin-top:3px}
+#mRaw input:disabled{opacity:.6}
+#motionPanel #mTip{max-width:96%;white-space:normal;text-align:center}
+@media(max-height:750px){.motionMain{grid-template-rows:46px minmax(100px,1fr) auto}.motionTime{grid-template-rows:32px 74px auto;gap:6px;padding-block:8px}.motionTime .marks{min-height:24px}}
+@media(max-width:900px){#motionPanel .marks button{padding-inline:4px}#motionPanel #mClock{font-size:10px}#mSegment{font-size:11px}#mFrame{width:55px}#motionPanel .inspector .tabs button{font-size:11px}}

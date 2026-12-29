@@ -1,0 +1,21 @@
+{
+  "name": "project-pixelz",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Project-PixelZ · 像素演武场、画板与骨骼动画编辑器",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "test": "node tools/check.cjs && node work/hd/billy/stand-3d/motion-qa.mjs",
+    "test:browser": "node work/hd/billy/test.cjs dist/index.html && node work/hd/billy/stand-3d/arena-smoke.cjs ../../../../dist/index.html"
+  },
+  "dependencies": {
+    "esbuild": "0.25.5",
+    "three": "0.178.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

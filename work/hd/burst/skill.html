@@ -1,0 +1,31 @@
+<button id="rush" type="button" hidden aria-label="闪步" aria-keyshortcuts="Shift" title="闪步 · Shift　冷却 1.6 秒">
+ <svg viewBox="0 0 100 106" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+   <linearGradient id="dashSurface" x1=".24" y1="0" x2=".69" y2="1">
+    <stop stop-color="#393a44"/><stop offset=".53" stop-color="#202128"/><stop offset="1" stop-color="#0c0c12"/>
+   </linearGradient>
+   <linearGradient id="dashCharge" x1=".1" y1=".87" x2=".9" y2=".1">
+    <stop stop-color="#74fa4a"/><stop offset=".57" stop-color="#c1fa36"/><stop offset="1" stop-color="#efff66"/>
+   </linearGradient>
+  </defs>
+  <circle cx="50" cy="49" r="47" fill="#09090c" stroke="#070709" stroke-width="2"/>
+  <circle cx="50" cy="49" r="40" fill="url(#dashSurface)"/>
+  <circle cx="50" cy="49" r="42" fill="none" stroke="#494a50" stroke-width="3.5"/>
+  <circle id="dashArc" cx="50" cy="49" r="42" transform="rotate(-90 50 49)" pathLength="100"
+          fill="none" stroke="url(#dashCharge)" stroke-width="3.5" stroke-dasharray="100 100" stroke-linecap="round"/>
+  <g id="dashRunner">
+   <path fill="#c0f744" d="M18 45h21l-4 4H16zm-6 8h20l-5 5H13zm7 9h6l-4 4z"/>
+   <g fill="#fbfbfa">
+    <circle cx="68" cy="27" r="6.8"/>
+    <path d="M28 41l11-10 16 1-7 6-8-1-6 4zM54 34q5-2 8 3l5 8 12-6 3 4-15 10q-3 1-5-1l-5-6-8 8 12 3q4 1 3 5l-6 16h-7l4-15-15-2q-7-2-3-9z"/>
+    <path d="M35 58q1 4 8 5L31 73H20l-3-5 11-1z"/>
+   </g>
+  </g>
+  <text id="dashSeconds" x="49" y="61" text-anchor="middle" fill="#fff"></text>
+  <g transform="translate(50 92) skewX(-13)">
+   <rect x="-30" y="-13" width="60" height="26" rx="7" fill="#09090b"/>
+   <rect x="-26" y="-9.5" width="52" height="19" rx="4" fill="#f7f7f4"/>
+   <text class="dashKey" text-anchor="middle" y="5.4" fill="#121216">Shift</text>
+  </g>
+ </svg>
+</button>

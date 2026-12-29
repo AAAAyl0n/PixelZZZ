@@ -1,0 +1,103 @@
+<div id="motionPanel" hidden>
+ <aside class="library">
+  <div class="row"><b>动作库</b><select id="mWeapon" aria-label="武器"></select></div>
+  <div id="mMoves"></div>
+  <div class="tabs" id="mSteps"></div>
+  <hr>
+  <div class="row"><b>八向预览</b><small id="mFace"></small></div>
+  <div id="mDirections"></div>
+  <hr>
+  <div class="row"><b>动作工程</b></div>
+  <button id="mSave" class="soft" title="导出动作 JSON (Ctrl + S)"><i data-g="downfile"></i>导出动作备份</button>
+  <button id="mImport" class="soft" title="导入动作 JSON 或旧版动作工坊工程"><i data-g="upfile"></i>导入动作备份</button>
+  <input type="file" accept=".json,application/json" hidden id="mFile">
+  <button id="mRecover" class="soft" hidden>恢复导入前的工程</button>
+  <small id="mHistory"></small>
+  <small>仅保存在当前浏览器。换设备请导出备份，包含所有角色的动作、撤销和重做记录。像素部件单独保存。</small>
+ </aside>
+ <section class="motionMain">
+  <div id="mTools" class="row">
+   <button id="mUndo" title="撤销动作修改 (Ctrl + Z)"><i data-g="undo"></i></button>
+   <button id="mRedo" title="重做 (Ctrl + Y)"><i data-g="redo"></i></button>
+   <span class="divider"></span>
+   <button id="mBones" title="显示关节 (B)">骨架</button>
+   <button id="mGhost" title="查看前后两帧">洋葱皮</button>
+   <button id="mOriginal" title="查看未编辑的内置动作，再按一次退出">对比原版</button>
+   <span class="spacer"></span>
+   <button id="mMinus" title="缩小"><i data-g="minus"></i></button>
+   <button id="mZoom" title="适应画布"></button>
+   <button id="mPlus" title="放大"><i data-g="plus"></i></button>
+  </div>
+  <div id="mBoard">
+   <canvas id="mScene" tabindex="0" aria-label="拖动关节或剑尖调整姿势"></canvas>
+   <div id="mBadge"><b id="mName"></b><span id="mPhase"></span></div>
+   <small id="mTip"></small>
+  </div>
+  <section class="motionTime">
+   <div class="row">
+    <button id="mPrev" title="上一帧 (←)">◀</button>
+    <button id="mPlay" class="primary" title="播放或暂停 (空格)">播放</button>
+    <button id="mNext" title="下一帧 (→)">▶</button>
+    <button id="mChain" class="attacks soft" title="从当前帧连续播放，在各段接招点直接进入下一段">连播</button>
+    <select id="mSpeed" aria-label="播放速度"><option value=".25">¼ 倍速</option><option selected value=".5">½ 倍速</option><option value="1">原速</option></select>
+    <span id="mTime"></span>
+    <span class="spacer"></span>
+    <button id="mInsert" class="soft" title="复制本帧到右侧，后续帧整体后移一帧 (Insert)">右插一帧</button>
+    <button id="mKey" class="soft" title="在当前时间打关键帧，后续帧保持原位 (K)">加关键帧</button>
+    <button id="mDelete" title="删除当前关键帧 (Delete)">删帧</button>
+   </div>
+   <canvas id="mRuler" aria-label="关键帧时间轴"></canvas>
+   <div class="row marks">
+    <button id="mBaseMark" class="attacks"><i>●</i> 原始帧</button><button id="mEditMark"><i>◆</i> 修正帧</button>
+    <span class="attacks"><i>▼</i> 接触</span><div id="mJoins" class="attacks"></div>
+    <div id="mShots" class="row" hidden><i>▼</i> 开火</div>
+    <small id="mClock"></small>
+    <div id="mOpeners" role="group" aria-label="01 起手方式，两套动作分开编辑" hidden>
+     <button id="mSolo" title="编辑从站立或移动开始的 01，和连招分开保存">站姿起手</button>
+     <button id="mFromLast"></button>
+    </div>
+   </div>
+  </section>
+ </section>
+ <aside class="inspector">
+  <section id="mDirectionScope">
+   <div class="row"><b id="mScopeTitle">编辑范围</b><small id="mCount"></small></div>
+   <div class="tabs" id="mDirectionTabs"><button id="mAll">八向共用</button><button id="mLocal">仅修改当前方向</button></div>
+  </section>
+  <div class="tabs attacks"><button id="mSource">原始关键帧</button><button id="mOffset">叠加修正</button></div>
+  <div class="tabs" id="mParts"><button id="mBody">身体</button><button id="mSteel">大剑</button><button id="mCounter">左手</button><button id="mStepsTrack">脚步</button></div>
+  <small id="mScope"></small>
+  <div id="mSeek" class="row">
+   <button id="mBefore" title="上一个关键帧（[）">‹</button>
+   <label for="mFrame">帧位置</label><input id="mFrame" type="number" step="0.01">
+   <button id="mAfter" title="下一个关键帧（]）">›</button>
+  </div>
+  <div class="row"><label id="mSegment" for="mEase">到下一帧</label><select id="mEase"><option value="4" id="mNative">自然切线</option><option value="0">线性</option><option value="1">缓入缓出</option><option value="2">保持</option><option value="3">贝塞尔曲线</option></select></div>
+  <div id="mCurve" hidden></div>
+  <section id="mBladeBox">
+   <div class="row"><b>武器</b><div class="tabs" id="mBladeHands"><button id="mMainBlade">主手</button><button id="mOffBlade">副手</button></div><button id="mClearBlade" title="还原当前手的本帧图层和本轨道的武器参数">还原本帧</button></div>
+   <div id="mDepthRow">
+    <label for="mDepth">图层</label>
+    <select id="mDepth" aria-label="武器图层">
+     <option value="inherit" hidden>跟随共用</option>
+     <option value="auto">自动</option>
+     <option value="front">头前</option>
+     <option value="behindHead">头后 · 身前</option>
+     <option value="behindBody">身体后方</option>
+    </select>
+    <small id="mDepthFrame"></small>
+   </div>
+   <div id="mBladeFields"></div>
+   <small id="mBladeNote"></small>
+  </section>
+  <div id="mRawBox" hidden><div class="row"><b id="mRawTitle">原始参数</b><small>像素 / 角度</small></div><div id="mRaw"></div></div>
+  <div class="row actions"><button id="mCopy" class="soft">复制姿势</button><button id="mPaste" class="soft">粘贴姿势</button></div>
+  <hr>
+  <div class="row"><b id="mChannelTitle">姿势偏移</b><small>像素 / 角度</small></div>
+  <div id="mFields"><div class="mLine"><small>控制点</small><small>X</small><small>Y</small></div></div>
+  <small id="mRule"></small>
+  <button class="soft" id="mPlain">从站姿起稿</button>
+  <button class="soft" id="mResetTrack">还原当前轨道</button>
+  <button id="mReset">还原当前动作</button>
+ </aside>
+</div>

@@ -1,0 +1,98 @@
+<header>
+ <div class="row brand"><!--ANBY_LOGO--><div class="tabs" id="modeTabs"><button id="showArt" class="on"><i data-g="pen"></i>像素画板</button><button id="showMotion"><i data-g="motion"></i>骨骼动画</button></div></div>
+ <div class="tabs" id="heros" aria-label="选择角色"></div>
+ <div class="row end">
+  <span id="state"></span>
+  <div id="fileBox"><button id="file" class="soft">文件 <i data-g="down"></i></button>
+   <div id="menu" hidden>
+    <button id="projectSave"><i data-g="downfile"></i>导出修改记录 <small>JSON</small></button>
+    <button id="projectRead"><i data-g="upfile"></i>导入修改记录</button>
+    <hr>
+    <button id="pngSave"><i data-g="pic"></i>导出当前部件 <small>PNG</small></button>
+    <button id="pngRead"><i data-g="upfile"></i>导入同尺寸 PNG</button>
+    <hr>
+    <button id="resetAll"><i data-g="restore"></i>还原当前角色</button>
+   </div>
+   <input hidden type="file" id="inputFile">
+  </div>
+  <button id="toGame" class="primary"><i data-g="play"></i>回到战斗</button>
+ </div>
+</header>
+<div class="workspace">
+ <aside id="left">
+  <div class="pad"><div class="row"><b>角色部件</b><small id="partCount"></small></div>
+   <div class="tabs" id="filter"><button data-list="pose">当前朝向</button><button data-list="all">全部部件</button></div>
+  </div>
+  <div id="list"></div>
+  <div class="foot"><button id="restore" title="还原当前部件，可撤销"><i data-g="restore"></i>还原部件</button><button id="compare" title="按住查看当前部件原图（空格）"><i data-g="compare"></i>按住对比</button></div>
+ </aside>
+ <section id="middle">
+  <div id="tools">
+   <button id="undo" title="撤销 (Ctrl Z)"><i data-g="undo"></i></button>
+   <button id="redo" title="重做 (Ctrl Shift Z)"><i data-g="redo"></i></button>
+   <div class="sep"></div>
+   <button data-tool="pen" title="铅笔 (B)"><i data-g="pen"></i></button>
+   <button data-tool="erase" title="橡皮 (E)"><i data-g="erase"></i></button>
+   <button data-tool="bucket" title="填充 (G)"><i data-g="bucket"></i></button>
+   <button data-tool="pick" title="吸管 (I) 或按住 Alt"><i data-g="pick"></i></button>
+   <button data-tool="line" title="直线 (L)"><i data-g="line"></i></button>
+   <button data-tool="select" title="框选并移动 (M)"><i data-g="select"></i></button>
+   <div class="sep"></div>
+   <button id="grid" title="像素网格 (H)"><i data-g="grid"></i></button>
+   <button id="axis" title="显示中线"><i data-g="axis"></i></button>
+   <button id="mirror" title="同步另一侧"><i data-g="mirror"></i><span>同步另一侧</span></button>
+  </div>
+  <div id="stage">
+   <div class="bar">
+    <div id="label"><b id="title"></b><small id="size"></small><button id="resize" title="扩展或裁剪当前部件的画布"><i data-g="resize"></i>调整画布</button></div>
+    <div class="zoom"><button id="minus" title="缩小"><i data-g="minus"></i></button><button id="fit" title="点击适应画布"></button><button id="plus" title="放大"><i data-g="plus"></i></button></div>
+   </div>
+   <div id="view"><div id="paper"><canvas id="board" aria-label="像素画布" tabindex="0"></canvas></div></div>
+   <div class="bar status"><span id="hint"></span><span id="coord"></span></div>
+  </div>
+  <div id="dirs" aria-label="角色朝向"></div>
+ </section>
+ <aside id="right">
+  <div class="preview pad">
+   <div class="row"><b>实时预览</b><select id="weaponPick" title="预览武器"><option>直剑</option><option>双匕</option><option>弯刀</option></select><button id="scene" title="切换预览底色"><i data-g="bg"></i></button></div>
+   <canvas id="preview" width="480" height="400" title="点击角色选取部件"></canvas>
+   <div class="tabs" id="acts"><button data-act="idle">站立</button><button data-act="walk">走路</button><button data-act="run">跑步</button><button data-act="attack">攻击</button></div>
+  </div>
+  <div class="palette pad">
+   <div class="row"><b>部件色板</b><small id="count"></small></div>
+   <div class="colorRow"><label id="well" title="选择颜色"><input type="color" id="picker"></label><div class="field"># <input id="hex" maxlength="7" aria-label="十六进制颜色" autocomplete="off" spellcheck="false"></div><button id="clearColor" title="透明色 · 橡皮擦"><span></span></button></div>
+   <div id="swatches"></div>
+  </div>
+  <div class="reference pad" id="reference">
+   <div class="row"><b>头部参考</b><select id="refHero" aria-label="叠加同朝向的头部参考"><option value="">不叠加</option></select></div>
+   <label id="alphaBar" hidden><input type="range" id="alpha" min="5" max="100" value="45"><small id="alphaValue">45%</small></label>
+  </div>
+ </aside>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="resizeDialog" aria-labelledby="resizeTitle">
+ <div class="row resizeHead"><b id="resizeTitle">调整画布</b><small id="resizeWhat"></small><button id="closeResize" aria-label="关闭"><i data-g="close"></i></button></div>
+ <div class="resizeBody">
+  <div class="resizeSettings">
+   <b>画布尺寸</b>
+   <div id="sizingIntro">扩展画布会增加透明空白，缩小画布会裁去边缘。原有像素保持原大小。</div>
+   <div class="row dimensions">
+    <label>宽度<div><input id="newWidth" type="number" min="1" max="32" step="1">px</div></label>
+    <label>高度<div><input id="newHeight" type="number" min="1" max="32" step="1">px</div></label>
+   </div>
+   <div class="row presets"><button id="smaller">−2 格</button><button id="bigger">+2 格</button><button id="sizeDefault">原尺寸</button></div>
+   <div class="row anchoring">
+    <div id="anchors" aria-label="固定位置"></div>
+    <div><b id="anchorName"></b><div id="anchorHint"></div></div>
+   </div>
+  </div>
+  <div class="resizeArt">
+   <div class="row"><b>效果对比</b><div class="tabs"><button data-sample="full">全身</button><button data-sample="part">部件</button></div></div>
+   <div class="duo">
+    <figure><canvas width="480" height="584" id="sizeBefore"></canvas><figcaption>调整前 <small id="currentSize"></small></figcaption></figure>
+    <figure><canvas width="480" height="584" id="sizeAfter"></canvas><figcaption>调整后 <small id="resultSize"></small></figcaption></figure>
+   </div>
+  </div>
+ </div>
+ <div class="row resizeFoot"><span id="resizeNotice" role="status"></span><button class="soft" id="resizeCancel">取消</button><button class="primary" id="resizeApply">应用尺寸</button></div>
+</dialog>

@@ -1,0 +1,31 @@
+# Local builds and third-party dependencies
+node_modules/
+/dist/
+/outputs/
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db
+
+# Private publishing setup, research and workspace-specific files
+/sites/
+/AGENTS.md
+/.codex/
+.env
+.env.*
+/work/*
+!/work/hd/
+/work/hd/silver/base.html
+/work/hd/ridge/
+/work/hd/drum/
+/work/hd/**/node_modules/
+/work/hd/**/*.png
+/work/hd/**/*.gif
+/work/hd/**/*.webp
+/work/hd/**/*.mp3
+/work/hd/**/*.mp4
+/work/hd/**/*.wav
+/work/hd/**/legacy-*.json
+/work/hd/**/before-*.html
+/work/hd/billy/stand-3d/*-qa*.json
+/work/hd/billy/stand-3d/checkmotion.txt

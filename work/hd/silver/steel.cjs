@@ -1,0 +1,211 @@
+// Local coordinates and grip pivots come from the motion atlas. The glove
+// is rendered separately, above the charcoal handle and burnt-orange lock.
+const atlas=require('../kit/parts.json');
+const paint={
+  '.':0,'#':0x151624,d:0x292937,g:0x414052,r:0x686579,
+  b:0x888998,s:0xb3b5c1,w:0xececf2,o:0xff7733,a:0xc54a24,p:0xffb45e,
+  V:0xd2d9e4,Z:0xfcfffe,C:0x96a6ba
+};
+const parts={};
+function cut(id,rows){
+  const {w,h,p}=atlas[id];
+  if(rows.length!==h||rows.some(r=>r.length>w))
+    throw Error(id+' expected '+w+'x'+h+', got ['+rows.map(r=>r.length)+']');
+  const v=rows.flatMap(r=>Array.from(r.padEnd(w,'.'),c=>{
+    if(!(c in paint))throw Error('Unknown swatch '+c);
+    return paint[c];
+  }));
+  parts[id]={w,h,p:p.slice(),v};
+}
+
+// Straight blade. A clipped lower bevel leaves a dark nick below the tip.
+cut('blade',[
+  '....##',
+  '...#og###########',
+  '####po#ZwwVwwwwZZ#',
+  '#gddao#CsCCCsb#V#',
+  '#####d#######.##',
+  '....##'
+]);
+cut('swordEnd',[
+  '.##',
+  '.#d#',
+  '#goa#',
+  '.#C#',
+  '.#V#',
+  '.#w#',
+  '.#w#',
+  '..#'
+]);
+cut('swordBack',[
+  '.#############',
+  '#ZZwwwwVVwwZo##',
+  '.#VC#CsCCCbda#g#',
+  '..##.##########'
+]);
+cut('swordArc',[
+  '...........###',
+  '........###Vo###',
+  '.....###ZwwCa#d#',
+  '..###VwCCs####',
+  '#ZwsC#####',
+  '####'
+]);
+cut('swordCross',[
+  '.###',
+  '.#d#',
+  '##dg#',
+  '.#go##',
+  '..##ow#',
+  '...#CV#',
+  '....#Cw#',
+  '....#bV#',
+  '.....#CZ#',
+  '......#w#',
+  '.......##'
+]);
+cut('swordSet',[
+  '..##############',
+  '##o#ZwwVVwwwwwZZ#',
+  '#ga#CCssCCCb##V#',
+  '.###########.##'
+]);
+
+// Dagger. Keep a solid centreline even at the shortest foreshortening.
+cut('steelTwin',[
+  '...##',
+  '..#do#######',
+  '##dgo#bsbsws#',
+  '#dd#a#grgr##',
+  '...#######'
+]);
+cut('dirk',[
+  '.......##',
+  '.######oa##',
+  '#wsbbso#ddg#',
+  '.##rrg#ag###',
+  '...#####'
+]);
+cut('dirkOut',[
+  '..#####',
+  '.#obsbw#',
+  '#da#rg#',
+  '..####'
+]);
+cut('dirkDown',[
+  '##',
+  '#do#',
+  '.#ab#',
+  '..#rs#',
+  '...#rw',
+  '....##'
+]);
+cut('dirkLow',[
+  '###',
+  '#go##',
+  '.#abs##',
+  '..##rbs#',
+  '....###w'
+]);
+cut('dirkFar',[
+  '.#####',
+  '#do#bsw',
+  '..####'
+]);
+cut('dirkUp',[
+  '....##',
+  '...#w#',
+  '...#b#',
+  '..#rs#',
+  '..#b#',
+  '.#oa#',
+  '#dd#'
+]);
+cut('dirkRear',[
+  '......###',
+  '....##bw#',
+  '..##rs##',
+  '.#obs#',
+  '#dg##'
+]);
+cut('knife',[
+  '.##',
+  '#go#',
+  '#da##',
+  '..#bs##',
+  '...#rbs#',
+  '....###w#'
+]);
+cut('knife2',[
+  '.##',
+  '#do###',
+  '#ga#bw#',
+  '..####'
+]);
+cut('twin',[
+  '.....###',
+  '....#od#',
+  '...#ba#',
+  '..#sr#',
+  '.#br#',
+  '#ws#',
+  '###'
+]);
+
+// Single-edged long sabre with a raised point, heel and extended tang.
+cut('sabre',[
+  '....................##',
+  '..................##w#',
+  '.....#############bsr#',
+  '#####op#bbbsssssbbrg#',
+  '#gdd#argggggrrrrgg##',
+  '#####d#swwssssbb##',
+  '.....###########'
+]);
+cut('longHaft',[
+  '##gd###',
+  '#addgd#'
+]);
+cut('edgeOn',[
+  '....#################',
+  '#gdd#o#rrbsbbbbssbsw#',
+  '####################'
+]);
+cut('sabreFront',[
+  '.....####o#',
+  '..###sbba##',
+  '##srrg###',
+  '#wr###',
+  '.##'
+]);
+cut('sabreSide',[
+  '##.#########o#',
+  '#w#bssssbbbra#',
+  '.#brgggrrrg###',
+  '..#########'
+]);
+cut('high',[
+  '########',
+  'obsssssb###',
+  'arrgggggrbs#',
+  '#########grw#',
+  '.........##s#',
+  '...........##'
+]);
+cut('sabreE',[
+  '###........##',
+  '#oa########w#',
+  '.#bsbbssbbbr#',
+  '..##grrgrg##',
+  '....######'
+]);
+cut('sabreEnd',[
+  '##',
+  '#d#',
+  '#oa#',
+  '#br#',
+  '#sr#',
+  '.#w#',
+  '..##'
+]);
+module.exports=parts;
