@@ -22,7 +22,7 @@ const DashSkill=(()=>{
      button.classList.toggle('cooling',remaining>0);
      button.setAttribute('aria-label',remaining?'闪步，冷却剩余 '+label+' 秒':'闪步，就绪');
    }
-   const locked=left>0||paused||Duel.ended;
+   const locked=left>0||paused||Duel.ended||Duel.stunned;
    if(disabled!==locked){
      disabled=locked;button.setAttribute('aria-disabled',String(locked));
    }

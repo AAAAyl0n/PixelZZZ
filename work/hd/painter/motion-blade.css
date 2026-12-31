@@ -1,8 +1,8 @@
 #mBladeBox{display:grid;gap:7px;border-block:1px solid var(--edge);padding:10px 0}
 #motionPanel #mBladeHands button{padding:2px 6px;font-size:11px;height:23px}
-#motionPanel #mClearBlade{color:var(--blue);font-size:11px;padding:0 3px;height:24px}
+#motionPanel #mClearBlade{color:var(--ink);font-size:11px;padding:0 3px;height:24px}
 #mBladeFields{display:grid;gap:5px}
-#mDepthRow{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:5px;align-items:center;color:#545e73;font-size:12px}
+#mDepthRow{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:5px;align-items:center;color:#46464d;font-size:12px}
 #motionPanel #mDepth{width:100%;min-width:0;height:28px;font-size:12px}
 #motionPanel #mDepthRow.changed select{color:#125fc3;background:var(--tint)}
 #motionPanel #mDepthRow.linked select{color:#3168ac;background:#f0f6ff}
@@ -16,14 +16,14 @@
  #motionPanel #mDepthFrame{font-size:10px}
  #mDepthRow.changed small:before{display:none}
 }
-#mBladeFields>label{display:grid;grid-template-columns:38px minmax(22px,1fr) 64px 14px;align-items:center;gap:5px;color:#545e73;font-size:12px}
+#mBladeFields>label{display:grid;grid-template-columns:38px minmax(22px,1fr) 64px 14px;align-items:center;gap:5px;color:#46464d;font-size:12px}
 #mAngleDials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:relative;margin:5px 0}
 #mAngleDials:before{content:"";position:absolute;left:50%;inset-block:5px;background:var(--edge);width:1px}
 #mAngleDials.single{grid-template-columns:1fr}
 #mAngleDials.single:before{display:none}
 #mShots{font-size:11px;color:var(--weak);gap:3px}
 #mShots i{color:#f18439}
-.mAngle{display:grid;min-width:0;gap:4px;justify-items:center;color:#545e73;font-size:12px}
+.mAngle{display:grid;min-width:0;gap:4px;justify-items:center;color:#46464d;font-size:12px}
 .mAngle label{cursor:text}
 .mAngle.active label,.mAngle:focus-within label{color:var(--blue)}
 .mDial{width:min(72px,100%);aspect-ratio:1;display:grid;place-items:center;color:var(--blue);border-radius:50%;touch-action:none;cursor:grab;outline:none}
@@ -38,18 +38,18 @@
 #mBladeFields .mDegrees input::-webkit-inner-spin-button{appearance:none;margin:0}
 #mBladeFields .mDegrees span{position:absolute;top:5px;right:6px;font-size:13px;pointer-events:none}
 #mRollStops{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));background:var(--soft);border-radius:7px;padding:2px;margin-bottom:1px;align-items:center}
-#mRollStops:before{content:"翻刃";font-size:11px;color:#68758c;padding:0 5px}
-#motionPanel #mRollStops button{padding:0;height:23px;font-size:11px;font-variant-numeric:tabular-nums;color:#525e73;border-radius:5px}
-#motionPanel #mRollStops button.on{background:white;color:var(--blue);box-shadow:0 1px 3px #20263320;opacity:1}
+#mRollStops:before{content:"翻刃";font-size:11px;color:var(--weak);padding:0 5px}
+#motionPanel #mRollStops button{padding:0;height:23px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--weak);border-radius:5px}
+#motionPanel #mRollStops button.on{background:white;color:var(--ink);font-weight:600;opacity:1}
 #mBladeFields label.active{color:var(--blue)}
-#mBladeFields span{font:11px Consolas,monospace;color:#748199}
+#mBladeFields span{font:11px Consolas,monospace;color:var(--weak)}
 #mBladeFields input{width:100%;min-width:0}
-#mBladeFields input[type=range]{margin:0;height:18px;accent-color:#2579ef;cursor:ew-resize}
-#mBladeFields input[type=number]{background:var(--soft);font:13px Consolas,monospace;border-radius:7px;padding:5px;height:28px}
+#mBladeFields input[type=range]{margin:0;height:18px;accent-color:var(--ink);cursor:ew-resize}
+#mBladeFields input[type=number]{background:var(--soft);font:13px Consolas,monospace;border-radius:6px;padding:5px;height:28px}
 #mBladeFields input.changed{background:var(--tint);color:#125fc3}
 #mBladeFields input:disabled{opacity:.56;cursor:default}
 #motionPanel #mBladeNote{font-size:11px;line-height:1.58}
-#motionPanel #mInsert{color:#155fb9}
+#motionPanel #mInsert{color:var(--ink)}
 :host(.animating) #toast{bottom:198px}
 @media(max-width:1030px){#motionPanel .motionTime .row:not(.marks){gap:3px}#motionPanel .motionTime .row:not(.marks) button{padding-inline:6px}}
 @media(max-width:850px){#motionPanel .motionTime .row:not(.marks) button{font-size:11px;padding-inline:4px}#motionPanel #mTime{font-size:10px}#motionPanel #mBladeHands button{padding:2px 4px}}

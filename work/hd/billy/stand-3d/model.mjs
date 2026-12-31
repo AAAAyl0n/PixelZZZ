@@ -95,17 +95,19 @@ function headPart(parent){
  tuft(0,-4.1,5.15,2.64,6.44,-.31,-2.51,0xcfc3c1);
  return h;
 }
+const bootWidth=.91;
+export const soleHalfWidth=4.13*bootWidth/2;
+const chestSection=[.839,.826];
 function boots(root,s){
  const side=s<0?'R':'L',leg=group(root,'Hip.'+side,[s*2.04,11.25,0]);
  const kneeAt=[s*.8,-4.77,1.09-s*.42];
  const knee=group(leg,'Knee.'+side,kneeAt);
  const ankle=group(knee,'Ankle.'+side,[s*.92,-4.48,-.99-s*.91]);
- rod(leg,carbon,[0,0,0],kneeAt,2.29,1.83,9);
- rod(knee,ink,[0,.16,0],ankle.position.toArray(),1.97,1.65);
+ const thigh=rod(leg,carbon,[0,0,0],kneeAt,2.29,1.83,9);
+ const shin=rod(knee,ink,[0,.16,0],ankle.position.toArray(),1.97,1.65);
  oval(knee,carbon,[0,0,0],[1.91,1.72,1.86]);
  if(s<0){
    for(const y of [2.48,3.45])rod(knee,slate,[.13,y,-.52],[.13,y+.47,-.6],2.08);
-   box(knee,0x5c4548,[-1.78,2.7,-.03],[1.39,2.47,2.52],[-8,0,8]);
    oval(knee,0x838398,[0,.26,1.47],[1.48,1.27,.78],[-9,0,0],8);
    for(const d of [-1,1])box(knee,ink,[d*.6,.32,2.15],[.59,.58,.31]);
    box(knee,grey,[0,-.81,1.88],[1.43,.51,.64]);
@@ -118,7 +120,7 @@ function boots(root,s){
  box(ankle,ruby,[0,.76,1.76],[2.92,.9,.56],[12,0,0]);
  box(ankle,ice,[0,.89,2.05],[1.34,.43,.11]);
  box(ankle,red,[0,.07,-1.88],[1.96,.64,.32]);
- return {leg,knee,ankle};
+ return {leg,knee,ankle,thigh,shin};
 }
 function pistol(hand,side){
  const gun=group(hand,'Pistol.'+side);
@@ -159,8 +161,6 @@ function arm(p,s){
  rod(elbow,coal,[0,-5.65,0],[0,-2.66,0],1.26,1.36,9).name='Glove.'+side;
  if(!right){
    for(const y of [-1.79,-2.88])rod(shoulder,white,[0,y,0],[0,y+.65,0],y< -2?2.18:2.4,y< -2?2.29:2.45,10);
- }else{
-   rod(shoulder,0x352539,[0,-2.73,0],[0,-1.66,0],2.22,2.41,10);
  }
  const gun=pistol(hand,side);
  // A fist around the grip, not a flat disk on the end of the forearm.
@@ -251,21 +251,35 @@ export function raiseGuns(chest,arms,options){
 export function makeModel(){
  const root=group(null,'Billy'),{p,hips,scarf}=torso(root);
  const head=headPart(p),arms=[arm(p,-1),arm(p,1)],legs=[boots(root,-1),boots(root,1)];
+ // Shape only the local mesh around each joint. The long leg cylinders
+ // already taper along the hip–knee and knee–ankle axes. Scaling their
+ // parent groups would pull the joints apart and shorten the stride.
+ function crossSection(parent,obj){
+   if(parent===hips)return [.756,.834];
+   if(parent===p)return chestSection;
+   if(legs.some(l=>l.ankle===parent))return [bootWidth,1];
+   // Cylinders point along local Y. Scale only their radii so both
+   // ends stay centred on the joint axes.
+   if(legs.some(l=>obj===l.thigh||obj===l.shin))return [.815,.815,true];
+   if(legs.some(l=>l.leg===parent||l.knee===parent))return [.804,.81];
+   return arms.some(a=>a.shoulder===parent)?[.81,.81]:[.85,.85];
+ }
  const parts=[hips,p,...legs.flatMap(({leg,knee,ankle})=>[leg,knee,ankle]),
     ...arms.flatMap(({shoulder,elbow})=>[shoulder,elbow])].flatMap(parent=>
-   parent.children.filter(obj=>obj.isMesh).map(obj=>({obj,scale:obj.scale.clone(),pos:obj.position.clone()})));
+   parent.children.filter(obj=>obj.isMesh).map(obj=>({obj,scale:obj.scale.clone(),pos:obj.position.clone(),section:crossSection(parent,obj)})));
  function pose(o={},time=0){
    const aiming=!!o.aim,slim=o.slim??aiming;
    root.scale.setScalar(slim?.919:1);
    head.scale.setScalar(slim?1/.919:1);
-   for(const {obj,scale,pos} of parts){
+   // The knot follows the shallower jacket without shrinking the scarf.
+   hips.rotation.y=0;
+   scarf.position.set(-2.07*(slim?chestSection[0]:1),9.29,-3.73*(slim?chestSection[1]:1));
+   for(const {obj,scale,pos,section} of parts){
      obj.scale.copy(scale); obj.position.copy(pos);
      if(slim){
-       const torso=obj.parent===p||obj.parent===hips;
-       const boot=legs.some(l=>l.ankle===obj.parent);
-       const taper=torso?.916:boot?1:.944;
-       obj.scale.x*=taper;obj.position.x*=taper;
-       if(torso){obj.scale.z*=.939;obj.position.z*=.939}
+       const [width,depth,axial]=section;
+       obj.scale.x*=width;obj.scale.z*=depth;
+       if(!axial){obj.position.x*=width;obj.position.z*=depth}
      }
    }
    for(const [i,{leg,knee,ankle}] of legs.entries()){

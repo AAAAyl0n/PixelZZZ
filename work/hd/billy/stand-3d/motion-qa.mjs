@@ -119,6 +119,27 @@ const {skipPose,manatoCycle}=new Function('smooth','clamp','mix',[
  source('burst/pose.js').match(/const skipKeys[\s\S]+?\n}/)[0],
  'return {skipPose,manatoCycle}'
 ].join('\n'))(smooth,x=>Math.max(0,Math.min(1,x)),(a,b,t)=>a+(b-a)*t);
+// Check foot contact in the same scale as the ground movement. The
+// heel carries the weight first, then the toe becomes the pivot.
+function checkSupport(){
+ for(const sprint of [0,1]){
+   const rate=(266+133*sprint)/(3.4*(2.60+.80*sprint));
+   const checks=[[-2.3,0,.18],[3.96,.14,sprint?.28:.36]];
+   for(const [i,{ankle}] of legs.entries())for(const [z,from,to] of checks){
+     let min=Infinity,max=-Infinity;
+     for(let j=0;j<=20;j++){
+       const t=from+(to-from)*j/20;
+       solve({reference:true,d:0,angle:0,w:1,raise:0,sprint,phase:t+.5*i,
+         time:0,dash:0,travelX:1,travelY:0,pulses:[pulse(20),pulse(20)]});
+       const sole=vec().set(0,-1.98,z).applyMatrix4(ankle.matrixWorld);
+       const ground=sole.z+rate*t;
+       min=Math.min(min,ground);max=Math.max(max,ground);
+       assert(sole.y>=-eps&&sole.y<.15,'Lost foot contact at '+t);
+     }
+     assert(max-min<.24,'Foot slipped '+(max-min)+' pixels on '+ankle.name);
+   }
+ }
+}
 function* cases(label){
  const travel=[0,90,180,270];
  if(label==='rise'){
@@ -157,7 +178,7 @@ function measure(label){
  for(const frame of cases(label)){
   const {degree,raise=1,fire,phase=0,sprint=0,dash=0,step}=frame;
   const angle=degree*rad,travel=(degree+(step??0))*rad;
-  const p={d:Math.round(degree/45)%8,angle,raise,w:step!=null?1:0,
+  const p={reference:true,d:Math.round(degree/45)%8,angle,raise,w:step!=null?1:0,
     time:views/60,phase,sprint,dash,travelX:Math.cos(travel),travelY:Math.sin(travel),
     pulses:fire==null?[pulse(20),pulse(20)]:[pulse(fire%16),pulse((fire+8)%16)]};
   if(dash)p.skip=skipPose({...frame,flow:true},manatoCycle(phase,sprint),true,false,
@@ -234,4 +255,5 @@ function measure(label){
  if(pairs.some(p=>!(p.min>=eps*eps))||minGun<=0||minBoot< -eps||maxDivergence>1e-4||maxScreenAngle>1e-4||
     maxTipError>.03||obstruction||maxDrift>=eps||maxGripError>=eps)process.exitCode=1;
 }
+checkSupport();
 for(const label of (process.argv.length>2?process.argv.slice(2):['rise','fire','stride','run','cross','dash']))measure(label);

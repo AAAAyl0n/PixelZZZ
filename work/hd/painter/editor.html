@@ -1,23 +1,37 @@
 <header>
- <div class="row brand"><!--ANBY_LOGO--><div class="tabs" id="modeTabs"><button id="showArt" class="on"><i data-g="pen"></i>像素画板</button><button id="showMotion"><i data-g="motion"></i>骨骼动画</button></div></div>
- <div class="tabs" id="heros" aria-label="选择角色"></div>
+ <div class="row crumb">
+  <i id="viewIcon"></i><span id="viewName"></span><i id="chevron"></i><strong id="currentHero"></strong>
+ </div>
  <div class="row end">
   <span id="state"></span>
-  <div id="fileBox"><button id="file" class="soft">文件 <i data-g="down"></i></button>
+  <div id="fileBox"><button id="file" class="soft" aria-expanded="false" aria-controls="menu">文件 <i data-g="down"></i></button>
    <div id="menu" hidden>
-    <button id="projectSave"><i data-g="downfile"></i>导出修改记录 <small>JSON</small></button>
-    <button id="projectRead"><i data-g="upfile"></i>导入修改记录</button>
-    <hr>
-    <button id="pngSave"><i data-g="pic"></i>导出当前部件 <small>PNG</small></button>
-    <button id="pngRead"><i data-g="upfile"></i>导入同尺寸 PNG</button>
-    <hr>
-    <button id="resetAll"><i data-g="restore"></i>还原当前角色</button>
+    <div class="artFiles">
+     <button id="projectSave"><i data-g="downfile"></i>导出修改记录 <small>JSON</small></button>
+     <button id="projectRead"><i data-g="upfile"></i>导入修改记录</button>
+     <hr>
+     <button id="pngSave"><i data-g="pic"></i>导出当前部件 <small>PNG</small></button>
+     <button id="pngRead"><i data-g="upfile"></i>导入同尺寸 PNG</button>
+     <hr>
+     <button id="resetAll"><i data-g="restore"></i>还原当前角色</button>
+    </div>
+    <div class="motionFiles">
+     <button id="mSave" title="导出动作 JSON (Ctrl + S)"><i data-g="downfile"></i>导出动作备份 <small>JSON</small></button>
+     <button id="mImport" title="导入动作 JSON 或旧版动作工坊工程"><i data-g="upfile"></i>导入动作备份</button>
+     <button id="mRecover" hidden><i data-g="restore"></i>恢复导入前的工程</button>
+    </div>
    </div>
+   <input type="file" accept=".json,application/json" hidden id="mFile">
    <input hidden type="file" id="inputFile">
   </div>
   <button id="toGame" class="primary"><i data-g="play"></i>回到战斗</button>
  </div>
 </header>
+<nav id="panes" aria-label="编辑面板">
+ <button data-pane="left"><span class="artPane">角色部件</span><span class="motionPane">动作库</span></button>
+ <button data-pane="center"><span class="artPane">画布</span><span class="motionPane">时间轴</span></button>
+ <button data-pane="right"><span class="artPane">预览与色板</span><span class="motionPane">姿势参数</span></button>
+</nav>
 <div class="workspace">
  <aside id="left">
   <div class="pad"><div class="row"><b>角色部件</b><small id="partCount"></small></div>

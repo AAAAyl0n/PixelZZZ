@@ -26,7 +26,12 @@ const Wardrobe=(()=>{
    if(ready){refresh();update(0)}
  }
  const change=()=>select(Parts.front.variant!=='silver');
- b.onclick=()=>{change();game.focus({preventScroll:true})};
+ b.onclick=()=>{
+   if(window.pixelPainting){
+     const next=roster[(roster.indexOf(Parts.front.variant)+1)%roster.length];
+     $('members').querySelector('[data-hero="'+next+'"]').click();
+   }else{change();game.focus({preventScroll:true})}
+ };
  window.addEventListener('keydown',e=>{
   if(e.code==='KeyC'&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();change()}
  });

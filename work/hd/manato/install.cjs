@@ -54,7 +54,7 @@ module.exports=function install(source){
  sub('if(next>=seq.frames){\n   a.time=0;',`if(next>=seq.frames||seq.heavy&&seq.kind==='sweep'&&md!==null&&next>=seq.link+8){
    a.time=0;`);
  sub("if(a.evade!==null&&(next>=lastHit+3", "if(a.evade!==null&&(seq.kind!=='vault'||next>=37)&&(next>=lastHit+3");
- sub("shadow(g,p.x,p.y,Duel.playerFade);",`const loft=p.act==='attack'&&isManato()&&p.move===3?ease(((p.poseF??p.frame)-10)/10)*ease((37-(p.poseF??p.frame))/12):0;
+ sub("shadow(g,p.x,p.y,Duel.playerFade);",`const loft=p.act==='attack'&&isManato()&&p.move===3?ease(((p.poseF??p.frame)-10)/10)*ease((37-(p.poseF??p.frame))/12):(p.guard?.loft||0);
  shadow(g,p.x,p.y,Duel.playerFade*(1-.42*loft),1-.23*loft);`);
  sub('const put=(z,id,at,flip=1,r=0,sx=1,sy=1)=>layers.push({z,id,at,flip,r,sx,sy});',
    'const put=(z,id,at,flip=1,r=0,sx=1,sy=1,pixels=null,curve=0,napeCut=null)=>layers.push({z,id,at,flip,r,sx,sy,pixels,curve,napeCut});');
@@ -183,7 +183,7 @@ module.exports=function install(source){
  sub('function raster(opts){',read("wake.js")+'\nfunction raster(opts){');
  sub('return {...result,rgba,raised}', 'manatoWake(opts,result,rgba,raised);\n return {...result,rgba,raised}');
  sub('if(p.weapon<=1)return Hero.volt(c,p.x','if(isManato())return;\n if(p.weapon<=1)return Hero.volt(c,p.x');
- sub('sun:light*.93,grassMask:true','sun:light*.93,grassMask:true,showEdge:fxOn');
+ sub('grassMask:true},3.4,bones)', 'grassMask:true,showEdge:fxOn},3.4,bones)');
  sub('Hero.draw(g,0,0,p,3.4,bones);actionFx','Hero.draw(g,0,0,{...p,showEdge:fxOn},3.4,bones);actionFx');
  sub('dt*(20+6.5*Math.abs(delta))','dt*(isManato()?21:20+6.5*Math.abs(delta))');
  sub('const single=isSilverHero();',"const single=isSilverHero()||isManato();");
@@ -233,7 +233,8 @@ module.exports=function install(source){
      })
    }else Hero.draw(face,16,silver?55:53,{weapon:0,d:2},2);`);
  sub("const change=()=>select(Parts.front.variant!=='silver');","const change=()=>select(roster[(roster.indexOf(Parts.front.variant)+1)%roster.length]);");
- sub('select(true);zoom=1;', 'select(roster[0]);');
+ sub('select(true);zoom=1;', `const preferred=new URLSearchParams(location.search).get('hero');
+ select(roster.includes(preferred)?preferred:'silver');`);
  html=require('../battle-frame.cjs')(html);
  html=require('../painter/install.cjs')(html);
  sub('return {blades,nativeRoll,','return {tilt,blades,nativeRoll,');
@@ -244,7 +245,7 @@ module.exports=function install(source){
    legs:a.bones.filter(q=>q[2]==='thigh').map(([root,knee])=>({
      root,knee,foot:a.bones.find(q=>q[2]==='shin'&&q[0]===knee)?.[1]
    })).sort((a,b)=>a.root[0]-b.root[0])}:null;
- return {landing,`);
+ return {landing,bladeFlex:a.blades[0]?.flex||0,`);
  return require('../billy/install.cjs')(require('../burst/build.cjs')(html));
 };
 if(require.main===module){

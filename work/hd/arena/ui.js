@@ -29,7 +29,7 @@ function changeWeapon(k){
  }
  if(k!==weapon)inspectSprint=false;weapon=k;index=0;refresh()
 }
-function toggleSound(){audioEnable(!soundOn);$('audio').classList.toggle('on',soundOn)}
+function toggleSound(){audioEnable(!soundOn)}
 function toggle(){paused=!paused;if(soundOn)audioEnable(true);refresh()}
 function restart(asAuto=true){clearInputs();manual(true);auto=asAuto;autoTime=index=0;paused=false;hero.held=false;clearHits();if(asAuto)weapon=0;refresh()}
 function advance(delta){if(!mode)return;paused=true;index=mod(Math.floor(index)+delta,frames());refresh()}
@@ -47,17 +47,13 @@ function btn(text,fn,on=false,title=text){
 }
 function refresh(){
  $('stage').dataset.mode=mode;$('stamina').hidden=!!mode||auto;
- document.querySelectorAll('#views button').forEach((b,i)=>b.classList.toggle('on',i===mode));
  refreshWeapon();buttons.replaceChildren();$('title1').hidden=!mode;$('title2').hidden=mode!==2;$('tag').hidden=!mode;
  $('seek').hidden=!mode;
  $('play').textContent=paused?'播放':'暂停';
+ refreshWorkspace();
  if(!mode){
-  btn('视距 '+[1,1.65,2.6][zoom]+'×',()=>{zoom=(zoom+1)%3;refresh()},!!zoom,'切换视距 Z');
-  btn(speed+'×',cycleSpeed,speed!==1,'播放速度');
-  btn(paused?'继续':'暂停',toggle,false,'暂停或继续 P');
-  btn(auto?'接管角色':'自动演示',()=>{if(auto){manual();paused=false;refresh()}else restart()},auto);
-  btn('复位',()=>restart(false),false,'回到初始位置 R');
-  $('hints').innerHTML='<span><kbd>W A S D</kbd> 移动</span><span>鼠标瞄准</span><span><kbd>左键</kbd> / <kbd>J</kbd> 按住连击</span><span><kbd>Shift</kbd> 闪步后疾跑，停步结束</span><span><kbd>1 – 3</kbd> 换武器</span>'
+  $('hints').innerHTML='<span><kbd>W A S D</kbd> 移动</span><span><kbd>鼠标</kbd> 瞄准</span><span><kbd>左键</kbd> / <kbd>J</kbd> 按住连击</span><span><kbd>Shift</kbd> 闪步后疾跑，停步结束</span><span><kbd>1 – 3</kbd> 换武器</span>'
+  $('hints').innerHTML+='<span><kbd>右键</kbd> / <kbd>K</kbd> 按住格挡，迎击瞬间按下可完美格挡</span>';
  }else{
   if(mode===1){
     const pick=(i,fast=false)=>{inspect=i;inspectSprint=fast;index=0;paused=false;refresh()};
@@ -81,6 +77,7 @@ function refresh(){
  }
 }
 function update(dt){
+ fitViewport();
  let p;
  if(!mode){
    if(!paused)clock+=dt;
@@ -93,7 +90,10 @@ function update(dt){
    }else p=stepPlayer(paused?0:dt);
    mainFrame=p;numbers=numbers.filter(v=>clock-v.t<.7);if(clock>=streak)hits=0;
    field(p);if(!auto)drawStamina(hero);
-   $('state').textContent=(auto?'自动演示':hero.act==='dash'?'闪步':hero.sprinting?'疾跑':'自由试招')+'  ·  '+names[weapon]+(hits?'  ·  '+hits+' 连击':'')
+   const status=paused?'已暂停':hero.act==='dash'?'闪步':hero.sprinting?'疾跑':
+     Duel.active()&&Duel.result.simulation==='a'?'第 '+Duel.result.wave+' / 2 波':'';
+   const message=hits?status+(status?' · ':'')+hits+' 连击':status;
+   if($('state').textContent!==message)$('state').textContent=message;
  }else{
    if(!paused)index=mod(index+dt*(inSprintLab()?80:60),frames());
    let f=Math.floor(index);
@@ -107,7 +107,7 @@ function loop(ms){
  let dt=prevTime?Math.min((ms-prevTime)/1000,.05):0;prevTime=ms;
  update(dt*speed);loopId=requestAnimationFrame(loop)
 }
-document.querySelectorAll('#views button').forEach((b,i)=>b.onclick=()=>setMode(i));
+document.querySelectorAll('#views button[data-mode]').forEach((b,i)=>b.onclick=()=>setMode(i));
 $('scrub').oninput=e=>{index=Number(e.currentTarget.value);paused=true;refresh()};
 $('prev').onclick=()=>advance(-1);$('next').onclick=()=>advance(1);$('play').onclick=toggle;
 $('audio').onclick=toggleSound;
@@ -115,6 +115,11 @@ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  let k=e.code;
+ if(e.target===$('showRanges')&&k==='Space')return;
+ if(k==='KeyT'&&!mode&&!window.pixelPainting&&!document.querySelector('main').dataset.studio){
+   if(!e.repeat)$('showRanges').click();
+   return
+ }
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyJ'].includes(k))e.preventDefault();
  if(mode&&(k==='ArrowLeft'||k==='ArrowRight')){advance(k==='ArrowLeft'?-1:1);return}
  if(e.repeat)return;
@@ -136,15 +141,19 @@ addEventListener('keydown',e=>{
  else if(!mode){
   if(k==='KeyR')restart(false);
   else if(k==='KeyJ')tryAttack();
+  else if(k==='KeyK'){e.preventDefault();PlayerGuard.press(k)}
 
   else if(directionPad()!=null)manual()
  }else if(k==='KeyA'||k==='KeyD'){facing=mod(facing+(k==='KeyA'?-1:1),8);refresh()}
 });
-addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('keyup',e=>{
+ keys.delete(e.code);if(e.code==='KeyK')PlayerGuard.release(e.code)
+});
 
-let mouseId=null;
-function releasePointer(){hero.held=false;mouseId=null}
+let mouseId=null,chordAttack=false;
+function releasePointer(){chordAttack=false;hero.held=false;mouseId=null}
 function clearInputs(){
+ PlayerGuard.clear();
  keys.clear();joy=null;releasePointer();hero.queue=false;hero.evade=null;
  joyEl.firstElementChild.style.transform='';
  stopSprint(hero,true)
@@ -153,7 +162,7 @@ addEventListener('blur',clearInputs);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInputs()});
 $('rush').onpointerdown=e=>{e.preventDefault();if(e.button===0)dash()};
 function track(e){
- const r=game.getBoundingClientRect();
+ const r=stage.getBoundingClientRect();
  cursor=[(e.clientX-r.left)*game.width/r.width,(e.clientY-r.top)*game.height/r.height]
 }
 game.onpointermove=e=>{
@@ -172,6 +181,24 @@ game.onlostpointercapture=game.onpointerup=game.onpointercancel=e=>{
  if(e.pointerType==='touch')cursor=null;
  releasePointer()
 };
+// Mouse events also report a second button while the other one is held.
+game.addEventListener('mousedown',e=>{
+ if(e.button===2&&!mode&&!auto){
+   e.preventDefault();track(e);PlayerGuard.press('mouse')
+ }else if(e.button===0&&(e.buttons&2)&&!mode&&!paused&&!auto){
+   track(e);chordAttack=hero.held=true;tryAttack()
+ }
+});
+addEventListener('mouseup',e=>{
+ if(e.button===2)PlayerGuard.release('mouse');
+ if(e.button===0&&(chordAttack||e.buttons&2))releasePointer()
+});
+const brace=$('brace');
+brace.onpointerdown=e=>{
+ e.preventDefault();if(paused||mode)return;
+ manual();brace.setPointerCapture(e.pointerId);PlayerGuard.press(e.pointerId)
+};
+brace.onlostpointercapture=brace.onpointercancel=brace.onpointerup=e=>PlayerGuard.release(e.pointerId);
 game.oncontextmenu=e=>e.preventDefault();
 
 function stick(e){let r=joyEl.getBoundingClientRect(),x=e.clientX-r.left-r.width*.5,y=e.clientY-r.top-r.height*.5;joy=Math.hypot(x,y)<6?null:dir(x,y);joyEl.firstElementChild.style.transform=joy==null?'':'translate('+vx(joy)*64+'%,'+vy(joy)*64+'%)'}

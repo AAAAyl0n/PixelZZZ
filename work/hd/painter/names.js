@@ -77,8 +77,8 @@ function pixelPartInfo(variant,key) {
     add(billy,'头部',{front:'正面',three:'斜前方',side:'侧面',turn:'斜后方',back:'背面'});
     add(billy,'身体',{chest:'正面夹克',oblique:'斜前夹克',profile:'侧面夹克',rear3:'斜后夹克',rear:'背面夹克',flap:'衣摆'});
     add(billy,'配饰',{wrap:'红围巾 · 围领',scarf:'红围巾 · 飘带'});
-    add(billy,'手臂',{shoulder:'肩头',sleeve:'袖管',glove:'手套'});
-    add(billy,'下装',{belt:'腰带',boot:'正面短靴',shoe:'侧面短靴',heel:'背面短靴',leg:'裤腿'});
+    add(billy,'手臂',{shoulder:'肩头',sleeve:'袖管',glove:'护腕',grip:'手套'});
+    add(billy,'下装',{belt:'正面腰带',strap:'背面腰带',shin:'小腿',boot:'正面短靴',shoe:'侧面短靴',heel:'背面短靴',leg:'裤腿'});
     add(billy,'武器',{gun:'手枪 · 双手共用'});
     pixelPartInfo.tables={classic,silver,manato,billy};
   }

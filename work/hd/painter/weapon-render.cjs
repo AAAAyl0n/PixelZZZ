@@ -79,7 +79,7 @@ function draw(g,x,y,opts={},unit=3.4,hint=false){
  if(!tile){tile=document.createElement('canvas');tile.width=W;tile.height=H}
  let a=raster(opts);tile.getContext('2d').putImageData(new ImageData(a.rgba,W,H),0,0);`,`const tiles=new Map();
 function draw(g,x,y,opts={},unit=3.4,hint=false){
- const a=raster(opts),{W,H,O,B}=a.grid;
+ const a=opts.prepared??raster(opts),{W,H,O,B}=a.grid;
  let tile=tiles.get(W);
  if(!tile){tile=document.createElement('canvas');tile.width=W;tile.height=H;tiles.set(W,tile)}
  tile.getContext('2d').putImageData(new ImageData(a.rgba,W,H),0,0);`);

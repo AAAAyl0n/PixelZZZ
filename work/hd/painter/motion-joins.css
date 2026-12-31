@@ -1,7 +1,7 @@
-#mOpeners{display:flex;flex:none;margin-left:auto;gap:2px;border-radius:9px;background:var(--soft);padding:2px}
-#motionPanel #mOpeners button{min-width:70px;height:22px;padding-inline:6px;font-size:12px;color:#596477;border-radius:7px;gap:4px}
-#motionPanel #mOpeners button:hover{background:#eef2f8}
-#motionPanel #mOpeners button.on{background:#e5f0ff;color:#105fd4;font-weight:600}
+#mOpeners{display:flex;flex:none;margin-left:auto;gap:2px;border-radius:7px;background:var(--soft);padding:2px}
+#motionPanel #mOpeners button{min-width:70px;height:22px;padding-inline:6px;font-size:12px;color:var(--weak);border-radius:5px;gap:4px}
+#motionPanel #mOpeners button:hover{background:var(--active)}
+#motionPanel #mOpeners button.on{background:white;color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px #1314170d}
 #mOpeners button.changed:after{content:"";width:5px;height:5px;border-radius:50%;background:#10ae8a}
 @container (max-width:580px){
  #motionPanel .motionTime .marks:has(#mJoins:not([hidden])){
@@ -21,13 +21,13 @@
 #mJoinBack:before{content:"";height:7px;width:8px;background:#acedff65;border-bottom:2px solid #1283bf}
 #motionPanel #mJoins #mJoinPreview{margin-left:11px;color:#717c91;gap:5px}
 #mJoinPreview:before{content:"";width:18px;height:10px;border-radius:7px;background:radial-gradient(circle at 5px 5px,white 3px,transparent 3.8px),#b4bbca}
-#motionPanel #mJoins #mJoinPreview.on{color:#1664c2;background:none}
-#motionPanel #mChain{color:#7645b5;background:#f3edfb;min-width:54px;padding-inline:7px}
-#motionPanel #mChain.on{background:#7949c8;color:white}
-#motionPanel #mChain:hover{box-shadow:inset 0 0 0 1px #a783db}
+#motionPanel #mJoins #mJoinPreview.on{color:var(--ink);background:none}
+#motionPanel #mChain{color:var(--ink);background:var(--soft);min-width:54px;padding-inline:7px}
+#motionPanel #mChain.on{background:var(--active);color:var(--ink)}
+#motionPanel #mChain:hover{background:#dedee1}
 #motionPanel #mJoins:not([hidden])~#mClock{overflow:hidden;min-width:0;white-space:nowrap}
 @media(max-width:1180px){#motionPanel #mJoins:not([hidden])~#mClock{display:none}}
-#mJoinPreview.on:before{background:radial-gradient(circle at 13px 5px,white 3px,transparent 3.8px),#2277f1}
+#mJoinPreview.on:before{background:radial-gradient(circle at 13px 5px,white 3px,transparent 3.8px),var(--ink)}
 @media(max-width:1050px){
  #motionPanel #mJoins:not([hidden])~#mClock{display:none}
  #motionPanel #mJoins button{padding-inline:2px;gap:3px}

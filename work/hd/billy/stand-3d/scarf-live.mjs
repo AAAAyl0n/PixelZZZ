@@ -42,15 +42,15 @@ export function updateScarf({scarf,chest},p){
  // A backstep brings the heel towards the hanging edge. Guide the last
  // two panels over its swept volume instead of pinning them to the coat.
  const backstep=Math.max(0,-(p.travelX*s+p.travelY*c))*w;
- const heel=backstep*(2.96*sprint*(1-dash)+4.96*dash);
+ const heel=backstep*(4.45*sprint*(1-dash)+5.38*dash);
  // Wind is integrated in ground coordinates, then transformed by the
  // current body yaw. Stored poses can be replayed in any order without
  // advancing the springs or sharing history between afterimages.
  for(let j=1;j<rings;j++){
    const a=seam[j-1],b=seam[j],u=j/4;
-   const dx=lag?.[15+j]??-p.travelX*pull,dz=lag?.[7+j]??-p.travelY*pull;
+   const dx=lag?.[7+j]??-p.travelX*pull,dz=lag?.[j-1]??-p.travelY*pull;
    const side=dx*c-dz*s,back=-dz*c-dx*s;
-   const yaw=lag?.[11+j]??turn;
+   const yaw=lag?.[3+j]??turn;
    const wave=beat-3.25*u,air=u*(1-.58*w);
    const swish=air*(.136*Math.sin(2.69*t-1.88*u)+.042*Math.sin(4.17*t-3.17*u));
    const billow=air*(.128*Math.sin(2.63*t-2.1*u+.95)+.057*Math.sin(4.54*t-3.46*u));
@@ -65,7 +65,7 @@ export function updateScarf({scarf,chest},p){
    const x=Math.sin(lateral),cos=Math.cos(lateral);
    // Project the cloth outside the jacket. The vertical component alone
    // absorbs contact so the panel's arc length is invariant.
-   const stop=j===1 ? 1.57 : j===2 ? 1.93+.24*heel : 2.08+(j===3 ? .69 : 1)*heel;
+   const stop=j===1 ? 1.57 : j===2 ? 2.04+.33*heel : 2.23+(j===3 ? .75 : 1)*heel;
    const z=Math.min(-cos*Math.sin(pitch),(-stop-a.at.z)/b.length);
    b.dir.set(x,-Math.sqrt(Math.max(0,1-x*x-z*z)),z);
    b.at.copy(a.at).addScaledVector(b.dir,b.length);
@@ -74,7 +74,7 @@ export function updateScarf({scarf,chest},p){
    const b=seam[j],u=j/4;
    if(!j)axis.copy(seam[1].dir);else axis.copy(b.dir);
    if(j<4)axis.add(seam[j+1].dir).normalize();
-   const angle=.19+.16*u*Math.sin(t*2.7-2*u)+u*(.78*flutter*Math.sin(beat-3*u)+.52*(lag?.[11+j]??turn));
+   const angle=.19+.16*u*Math.sin(t*2.7-2*u)+u*(.78*flutter*Math.sin(beat-3*u)+.52*(lag?.[3+j]??turn));
    b.q.setFromUnitVectors(down,axis).multiply(twist.setFromAxisAngle(down,angle));
    for(let k=0;k<b.section.length;k++){
      vertex.copy(b.section[k]).applyQuaternion(b.q).add(b.at);

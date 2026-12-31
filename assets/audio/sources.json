@@ -1,0 +1,702 @@
+{
+  "model": "eleven_text_to_sound_v2",
+  "clips": {
+    "parry": [
+      "art_shield3",
+      "art_ring1",
+      "art_ring3",
+      "art_knock1",
+      "art_body1"
+    ],
+    "guard": [
+      "bio_horn2",
+      "bio_horn4",
+      "bio_pierce1",
+      "bio_horn3"
+    ],
+    "guard2": [
+      "bio_horn1",
+      "bio_horn4",
+      "bio_pierce1",
+      "bio_horn2"
+    ],
+    "guard3": [
+      "bio_horn3",
+      "bio_horn4",
+      "bio_pierce1",
+      "bio_horn1"
+    ],
+    "block": [
+      "bio_horn2",
+      "bio_pierce1",
+      "bio_horn4"
+    ],
+    "hit": [
+      "bio_bite1",
+      "bio_pierce1",
+      "bio_mass2",
+      "bio_chop1",
+      "bio_shell3"
+    ],
+    "hit2": [
+      "bio_bite4",
+      "bio_pierce1",
+      "bio_mass1",
+      "bio_chop2",
+      "bio_shell4"
+    ],
+    "hit3": [
+      "bio_bite3",
+      "bio_pierce1",
+      "bio_mass3",
+      "bio_chop1",
+      "bio_shell1"
+    ],
+    "punch": [
+      "punch2",
+      "bio_pierce1",
+      "bio_mass2",
+      "bio_chop2"
+    ],
+    "punch2": [
+      "punch4",
+      "bio_pierce1",
+      "bio_mass1",
+      "bio_chop2"
+    ],
+    "crush": [
+      "bio_chop1",
+      "bio_pierce1",
+      "bio_mass2",
+      "bio_split1",
+      "bio_shell3",
+      "bio_mass4",
+      "bio_horn4",
+      "bio_bite1"
+    ],
+    "flick": [
+      "art_great3",
+      "art_hand1",
+      "counter3"
+    ],
+    "bullet": [
+      "bio_pierce1",
+      "bio_pierce2",
+      "bio_chop2",
+      "bio_shell3"
+    ],
+    "armor": [
+      "bio_horn2",
+      "bio_horn4",
+      "bio_bite1",
+      "bio_chop2",
+      "bio_mass2",
+      "bio_shell3"
+    ],
+    "steel": [
+      "art_great1",
+      "counter3",
+      "art_edge1"
+    ],
+    "steel2": [
+      "art_great3",
+      "counter3",
+      "art_edge2"
+    ],
+    "quick": [
+      "art_great3",
+      "art_thrust1",
+      "counter3"
+    ],
+    "swing": [
+      "art_great1",
+      "art_great2",
+      "counter3",
+      "art_edge1"
+    ],
+    "swing2": [
+      "art_great3",
+      "art_great2",
+      "counter3",
+      "art_edge2"
+    ],
+    "sweepHeavy": [
+      "art_great3",
+      "art_great2",
+      "counter3"
+    ],
+    "dash": [
+      "dash3",
+      "counter3",
+      "dash2",
+      "step1"
+    ],
+    "dash2": [
+      "dash4",
+      "counter3",
+      "step3",
+      "heavy2"
+    ],
+    "slash": [
+      "bio_pierce4",
+      "bio_chop2",
+      "bio_mass2",
+      "bio_bite1"
+    ],
+    "slash2": [
+      "bio_pierce4",
+      "bio_chop2",
+      "bio_mass1",
+      "bio_bite4"
+    ],
+    "landing": [
+      "earth4",
+      "wave1",
+      "smash4",
+      "earth1",
+      "smash2"
+    ],
+    "wave": [
+      "wave3",
+      "wave2",
+      "counter3",
+      "earth2"
+    ],
+    "spike": [
+      "spike1",
+      "break2",
+      "earth4",
+      "smash1"
+    ],
+    "spike2": [
+      "spike2",
+      "spike3",
+      "earth4",
+      "counter1"
+    ],
+    "shatter": [
+      "bio_split1",
+      "bio_split4",
+      "bio_shell2",
+      "bio_chop2",
+      "bio_chop1",
+      "bio_mass2"
+    ],
+    "critical": [
+      "bio_split1",
+      "bio_mass3",
+      "bio_bite1"
+    ],
+    "glint": [
+      "counter3",
+      "art_thrust2",
+      "art_great3"
+    ],
+    "raise": [
+      "blade3",
+      "counter3",
+      "spike2",
+      "parry2"
+    ],
+    "pistol": [
+      "art_muzzle2",
+      "art_muzzle1",
+      "art_muzzle3"
+    ],
+    "pistol2": [
+      "art_muzzle2",
+      "art_muzzle1",
+      "art_muzzle3"
+    ],
+    "pistol3": [
+      "art_muzzle2",
+      "art_muzzle1",
+      "art_muzzle3"
+    ],
+    "step": [
+      "step1",
+      "step4",
+      "dash1"
+    ],
+    "step2": [
+      "step2",
+      "step3",
+      "step4"
+    ],
+    "step3": [
+      "step3",
+      "step4",
+      "dash1"
+    ],
+    "roar": [
+      "roar2",
+      "roar1",
+      "wave2"
+    ],
+    "roar2": [
+      "roar2",
+      "roar4",
+      "roar3"
+    ],
+    "wind": [
+      "wind1",
+      "wind2",
+      "wind4"
+    ],
+    "birds": [
+      "birds4",
+      "birds3",
+      "wind1"
+    ],
+    "crush2": [
+      "bio_chop2",
+      "bio_pierce1",
+      "bio_mass4",
+      "bio_split1",
+      "bio_shell4",
+      "bio_horn4",
+      "bio_bite4"
+    ],
+    "armor2": [
+      "bio_horn1",
+      "bio_horn4",
+      "bio_bite4",
+      "bio_chop2",
+      "bio_mass1",
+      "bio_shell4"
+    ],
+    "crush3": [
+      "bio_chop1",
+      "bio_pierce1",
+      "bio_mass1",
+      "bio_split1",
+      "bio_shell1",
+      "bio_mass4",
+      "bio_horn4",
+      "bio_bite3"
+    ],
+    "armor3": [
+      "bio_horn3",
+      "bio_horn4",
+      "bio_bite3",
+      "bio_chop2",
+      "bio_mass3",
+      "bio_shell1"
+    ],
+    "returnEdge": [
+      "bio_chop1",
+      "bio_bite4",
+      "bio_split4",
+      "bio_shell2",
+      "bio_mass2"
+    ],
+    "split": [
+      "bio_shell4",
+      "bio_split4"
+    ],
+    "vanish": [
+      "bio_chop3",
+      "earth2",
+      "bio_shell2",
+      "bio_split4",
+      "bio_halt4",
+      "roar2"
+    ],
+    "surge": [
+      "dash4",
+      "blade2",
+      "counter3"
+    ],
+    "bullet2": [
+      "bio_pierce1",
+      "bio_pierce2",
+      "bio_chop2",
+      "bio_shell4"
+    ],
+    "bullet3": [
+      "bio_pierce1",
+      "bio_pierce2",
+      "bio_chop2",
+      "bio_shell1"
+    ],
+    "block2": [
+      "bio_horn1",
+      "bio_pierce1",
+      "bio_horn4"
+    ],
+    "pierce": [
+      "bio_pierce1",
+      "bio_pierce2",
+      "bio_horn2",
+      "bio_mass1",
+      "bio_bite1"
+    ],
+    "quick2": [
+      "art_great3",
+      "art_thrust2",
+      "counter3"
+    ],
+    "flick2": [
+      "art_great3",
+      "art_hand2",
+      "counter3"
+    ],
+    "pierce2": [
+      "bio_pierce1",
+      "bio_pierce2",
+      "bio_horn1",
+      "bio_mass1",
+      "bio_bite4"
+    ],
+    "steel3": [
+      "art_great1",
+      "counter3",
+      "art_edge3"
+    ],
+    "quick3": [
+      "art_great3",
+      "art_thrust3",
+      "counter3"
+    ],
+    "swing3": [
+      "art_great1",
+      "art_great2",
+      "counter3",
+      "art_edge3"
+    ],
+    "flick3": [
+      "art_great3",
+      "art_hand3",
+      "counter3"
+    ],
+    "pierce3": [
+      "bio_pierce1",
+      "bio_pierce2",
+      "bio_horn3",
+      "bio_mass1",
+      "bio_bite3"
+    ],
+    "slash3": [
+      "bio_pierce4",
+      "bio_chop2",
+      "bio_mass3",
+      "bio_bite3"
+    ],
+    "punch3": [
+      "punch2",
+      "bio_pierce1",
+      "bio_mass3",
+      "bio_chop2"
+    ],
+    "block3": [
+      "bio_horn3",
+      "bio_pierce1",
+      "bio_horn4"
+    ],
+    "plantHeavy": [
+      "art_plant3",
+      "art_plant2",
+      "bio_horn4",
+      "bio_mass1",
+      "bio_halt3",
+      "roar1"
+    ],
+    "pushHeavy": [
+      "bio_mass4",
+      "bio_chop2",
+      "art_plant3",
+      "bio_horn4"
+    ],
+    "arm": [
+      "art_great1",
+      "art_great2",
+      "art_hand1"
+    ],
+    "jadeBreak": [
+      "jade_burst2",
+      "jade_burst4",
+      "jade_burst3",
+      "bio_chop2",
+      "bio_split1",
+      "bio_mass2",
+      "jade_jet1",
+      "jade_jet4",
+      "jade_jet3"
+    ],
+    "jadeBreak2": [
+      "jade_burst2",
+      "jade_burst4",
+      "jade_burst3",
+      "bio_chop2",
+      "bio_split1",
+      "bio_mass2",
+      "jade_jet1",
+      "jade_jet4",
+      "jade_jet3"
+    ],
+    "jadeBreak3": [
+      "jade_burst2",
+      "jade_burst4",
+      "jade_burst3",
+      "bio_chop2",
+      "bio_split1",
+      "bio_mass2",
+      "jade_jet1",
+      "jade_jet4",
+      "jade_jet3"
+    ],
+    "stoneChip": [
+      "stone_chip1",
+      "stone_fall4",
+      "stone_fall1",
+      "stone_fall2",
+      "stone_chip4",
+      "stone_chip3"
+    ],
+    "stoneFall": [
+      "stone_fall3",
+      "stone_chip1",
+      "stone_chip4",
+      "stone_fall2",
+      "stone_fall1",
+      "stone_fall4",
+      "stone_chip3"
+    ],
+    "stoneChip2": [
+      "stone_chip2",
+      "stone_fall4",
+      "stone_fall1",
+      "stone_fall2",
+      "stone_chip4",
+      "stone_chip3"
+    ],
+    "stoneFall2": [
+      "stone_fall3",
+      "stone_chip2",
+      "stone_chip4",
+      "stone_fall2",
+      "stone_fall1",
+      "stone_fall4",
+      "stone_chip1",
+      "stone_chip3"
+    ],
+    "stoneChip3": [
+      "stone_chip3",
+      "stone_fall4",
+      "stone_fall1",
+      "stone_fall2",
+      "stone_chip4"
+    ],
+    "stoneFall3": [
+      "stone_fall3",
+      "stone_chip3",
+      "stone_chip4",
+      "stone_fall2",
+      "stone_fall1",
+      "stone_fall4",
+      "stone_chip1"
+    ]
+  },
+  "generations": {
+    "birds3": "LB8XRLr7YHOwN1JwxnFR",
+    "birds4": "VzJQZ1h7XkCxLEgc8blw",
+    "blade2": "NM3C6wzxvHxK78Ns75Tf",
+    "blade3": "RN1OQ4ZkmRcRnIQTvWl8",
+    "break2": "2NhJyparissd9fdXy6ea",
+    "counter1": "73CwSIl6ox2ZwN8gTpbV",
+    "counter3": "i0z7ZyB16DsygciqsMox",
+    "dash1": "ThH7l0U0yw1l22opFf4f",
+    "dash2": "wIP7OVDtIQ0IQIfMqA4r",
+    "dash3": "cJ5or3GXhox104aW39gy",
+    "dash4": "17MaCmTZpSjFRVmtJNz7",
+    "earth1": "yo6Sh8L0U5goGRZnI9c0",
+    "earth2": "BxQraNya9G0sY3B3raWh",
+    "earth4": "SijfJTtv8lUbMA0xIv9y",
+    "heavy2": "T6zZQW0YWT98MVNUubkw",
+    "parry2": "y8TJzTbia86NRt85I614",
+    "punch2": "rbDV7ogJmKOipGszn5OT",
+    "punch4": "bxDv9UVwaFbZORx2SSQR",
+    "roar1": "gJRTYA9pbI8eFmVel0Px",
+    "roar2": "V580muagUTrq2HEgsGhE",
+    "roar3": "JrF96RIHyvJ863EWxBhq",
+    "roar4": "snjnWwbRwbdatkeWoBsF",
+    "smash1": "dHKjIznPgTiUc2smPFeH",
+    "smash2": "JkrxRvLN2MmIRUCDZ2Kr",
+    "smash4": "shh66aIZTpwfJJy1tXYT",
+    "spike1": "j72V3Sda4Joy6kFszr42",
+    "spike2": "ykhdb48dx6v7Pn1IQHUg",
+    "spike3": "OxeoN1WYr87j0wn1l3yc",
+    "step1": "dGtfYdbwQChOfSphIc8v",
+    "step2": "mHiK1ONC6ZEOoPiAMxkz",
+    "step3": "lTlhPVl9lHdW9Bh6NwSW",
+    "step4": "zzyzITFQiaePGLWr8D1L",
+    "wave1": "3DjhiN5LOcjedAFy3d7z",
+    "wave2": "7uoOSsBNSxr96lr5WtDD",
+    "wave3": "H5jxhgtECBXEENMRMbzb",
+    "wind1": "VAbTuebDlzlwrMqp3VVt",
+    "wind2": "OlrNxhgycJKrNOuqlllT",
+    "wind4": "RGZaeXDuCLlwHgrjXWsb",
+    "art_edge1": "YwezSNSbCiZRpiYrQbVf",
+    "art_edge2": "ieVWwDZZgBdkDtd0DuzT",
+    "art_edge3": "udVYo4LIm5fSirZbWCAE",
+    "art_thrust1": "6Rnh3h78TWxgGxXeZnFb",
+    "art_thrust2": "H5lWKKZgbilIv9vlyySv",
+    "art_thrust3": "vCFlDa6138tT3zEpCH32",
+    "art_great1": "EWiHI7Y57EbI0JJ9Rn2r",
+    "art_great2": "WGLnfHviZcjLZE4hvcJm",
+    "art_great3": "1lJQgHsZ29xzMoWDvYLZ",
+    "art_hand1": "b36opRWHz6B0x2owMdwv",
+    "art_hand2": "yfBtjIkn6vXkrJJAJxYx",
+    "art_hand3": "W5yW5qt2NvAcqyakAAXU",
+    "art_body1": "y2rIO4GmQ5AuCS8iNwxu",
+    "art_shield3": "ByKeQEjfgshnzagmqlCL",
+    "art_ring1": "x41feQUvaaBt4lj6MznH",
+    "art_ring3": "zbH8zhQrAyVDK1QqE0s9",
+    "art_muzzle1": "5pNYObz4qLIoF22Tg8Oh",
+    "art_muzzle2": "ola7kFwhC8NK7cCrRQJW",
+    "art_muzzle3": "3GcLr8WHJ7PNyv0h3ZwR",
+    "art_plant2": "sOUZmhcn26is9KVkTO8D",
+    "art_plant3": "aNSkJcU4cYHbjb1ZqLSF",
+    "art_knock1": "QjthXS6wZLDAsrFeSxFe",
+    "bio_bite1": "YTK7HY5Nme7ywXEnJoHp",
+    "bio_mass1": "tsqktA29qw72LHxNekj2",
+    "bio_chop1": "KsuMv27FtUJf5BlJFTNG",
+    "bio_split1": "2oME7nS8JOTFdh12oWzZ",
+    "bio_pierce1": "S7wyajXDDBN10FPs6fnL",
+    "bio_horn1": "sd3PHK2UtTeBvmuzRcCr",
+    "bio_shell1": "z1FCm7QBrsKUaz9rKKh5",
+    "bio_pierce2": "7s6s6h2Mye6XGp6bFZBd",
+    "bio_horn2": "iU9nfnwlzdFqwY2hOsbD",
+    "bio_mass2": "lmjZeyn70Z5dUXkm5Yia",
+    "bio_chop2": "RaIl4LCnAPHGG27gCaau",
+    "bio_shell2": "uCZSNuA3fp0gVs7pqtiu",
+    "bio_bite3": "XvrMvcY9DjOEH4HZGmFU",
+    "bio_shell3": "p2dhr7V1lrSQuvxtHkeW",
+    "bio_chop3": "pZFlCn7iLyuqlFwBD7nZ",
+    "bio_halt3": "ybeP6jx2x4uKkpk8mBsg",
+    "bio_split4": "x5AdkqVV12p0ZBA1usH7",
+    "bio_bite4": "DqvgCt2MDxgj3cYd6Q1C",
+    "bio_pierce4": "83ZiyuZ7MhwVkDmVqxg4",
+    "bio_shell4": "D5PWZwYDRYRVeGm5Dq4X",
+    "bio_halt4": "y4qYwFwSHdxFjGTRcVKr",
+    "bio_mass3": "btdjRGFfV3XZiszZ2Icy",
+    "bio_horn3": "IjHO43WAuI4BIsgkuvCw",
+    "bio_mass4": "fUvYk69Kj3hcujhfPtCq",
+    "bio_horn4": "sUbe6JE4hePQFyWCOrgD",
+    "jade_burst2": "nG2ruJpCLmoOO5URgIOl",
+    "jade_burst3": "fCrXDLPPVbtgMzP8Oc9q",
+    "jade_burst4": "nqiATzymyiy6iyMFvm26",
+    "jade_jet1": "8vFiCNFqwdhoQvLXbwfz",
+    "jade_jet3": "EwtmsXYYcRiaAP6NvmdT",
+    "jade_jet4": "vAVppZaCshQ1KHU5ZYI1",
+    "stone_chip1": "fjnzy4rmOJsaxBFJw4AN",
+    "stone_chip2": "cXAk5Ymi3M8fNhef6QER",
+    "stone_chip3": "RgFNycI09Sd1mTOVrWlS",
+    "stone_chip4": "JsIR12BeeFMaRukhDQaA",
+    "stone_fall1": "EECADYBEeMnQRu6qFyfg",
+    "stone_fall2": "CXdgWVhC0kOWKMSYB2Gg",
+    "stone_fall3": "thKycZWY89DfiJarFlO2",
+    "stone_fall4": "7cWvqQewWeQbpA4dtB8o"
+  },
+  "processing": "ElevenLabs v2 prompt influence 0.48 (bio_) and 0.44 (art_). Dry horn and hide contacts, body compression and chitin chips cut separately. Independent weapon air and perfect parry. Edited pitch, band shaping, transient alignment, gentle saturation and Web Audio mixing.",
+  "art": {
+    "edge": {
+      "seconds": 0.65,
+      "prompt": "Single fast one-handed sabre cutting through empty air, thin keen rising whistle peeling away in a silky swish, close dry foley."
+    },
+    "thrust": {
+      "seconds": 0.5,
+      "prompt": "One lightning quick narrow rapier thrust through air, tight airy zip with a faint steel edge, isolated close mic."
+    },
+    "great": {
+      "seconds": 0.88,
+      "prompt": "One massive two-handed greatsword sweeping past the microphone through empty air, low rushing Doppler whoosh, broad blade flutter, clean fast cutoff."
+    },
+    "hand": {
+      "seconds": 0.55,
+      "prompt": "One sudden bare fist whipping through empty air inches past the ear, sharp compressed puff, dry isolated boxing foley."
+    },
+    "body": {
+      "seconds": 0.52,
+      "prompt": "One heavyweight cross landing squarely on a dense leather heavy bag, explosive chesty smack, tight bass punch, close studio foley."
+    },
+    "shield": {
+      "seconds": 0.76,
+      "prompt": "One hard sword blow caught flat on a braced steel gauntlet, tight chunky metallic clank with a short muted buzz, dry close mic."
+    },
+    "ring": {
+      "seconds": 1.1,
+      "prompt": "One perfect blade parry, a piercing bright steel TING at contact with a pure shimmering high metallic ring fading into silence."
+    },
+    "muzzle": {
+      "seconds": 0.8,
+      "prompt": "Single powerful large calibre revolver shot, snappy dry muzzle crack over a compressed bass blast with a brief open field tail, shooter perspective."
+    },
+    "plant": {
+      "seconds": 0.7,
+      "prompt": "One massive stone plated boot stamping hard into packed earth, low compact thump with a crunchy gravel rattle, close dry outdoor foley."
+    },
+    "knock": {
+      "seconds": 0.62,
+      "prompt": "One heavy armoured shoulder check into a steel shield, blunt booming metallic shove, short hard rattling decay, close and dry."
+    }
+  },
+  "bio": {
+    "bite": {
+      "seconds": 0.64,
+      "prompt": "A single fast slicing cut into thick dry buffalo hide, sharp fibrous rip with a dense crunchy bite, close dry foley."
+    },
+    "chop": {
+      "seconds": 0.78,
+      "prompt": "A single brutal axe chop splitting a thick piece of frozen bone, hard dry snap and heavy splintering crunch, close mic."
+    },
+    "mass": {
+      "seconds": 0.66,
+      "prompt": "One punishing punch buried deep in a heavy leather sandbag, huge low body thud with a tight compressed smack, dry studio foley."
+    },
+    "horn": {
+      "seconds": 0.66,
+      "prompt": "Two massive bighorn rams locking horns in one blunt collision, chunky woody clack, short hollow knock, close dry wildlife recording."
+    },
+    "shell": {
+      "seconds": 0.64,
+      "prompt": "One crab shell crushed under a boot, sharp dry chitin crunch with a few brittle flakes snapping, close mic."
+    },
+    "split": {
+      "seconds": 0.89,
+      "prompt": "A thick buffalo horn splitting apart under pressure, violent cracking snap with a cascade of dry splinters, close detailed foley."
+    },
+    "halt": {
+      "seconds": 0.74,
+      "prompt": "A huge angry bull giving a single sharp challenging snort, low guttural chest growl cut short, dry close wildlife recording."
+    },
+    "pierce": {
+      "seconds": 0.53,
+      "prompt": "One sharp spike punching a hole through thick dry leather, sudden crunchy pop and a tiny fiber tear, close dry foley."
+    }
+  },
+  "jade": {
+    "burst": {
+      "seconds": 0.72,
+      "prompt": "A thin chitin shell bursting under pressure. One crisp dry crack of splintering crab shell, immediately followed by a tight punchy jet of compressed air blasting past the mic. Close dry foley, short clean decay, no metal, no ringing."
+    },
+    "jet": {
+      "seconds": 0.64,
+      "prompt": "A high-pressure air cannon firing one short blast directly past a close microphone. Immediate muscular bass punch into a forceful rushing puff of air, pitching down fast, cutting off dry. Isolated air only, no mechanical clicks or echoes."
+    },
+    "processing": "Three mono variations in jade.mp3 at 48 kHz. Shell snap on contact, compressed-air body at 26 ms, short falling jet, dry chitin fragments after 88 ms. Existing combat and foley sheets unchanged."
+  },
+  "stone": {
+    "chip": {
+      "seconds": 0.64,
+      "prompt": "A sharp blow shears a chip off a solid limestone block. One immediate, thick dry stone clack and brittle granular snap, a brief scatter of chalky grit. Tight close-mic foley, clean stop.",
+      "influence": 0.45
+    },
+    "fall": {
+      "seconds": 1.38,
+      "prompt": "A heavy limestone pillar snapping and collapsing on hard ground. Sudden deep fracture, massive blocks slam down in a short uneven crash, smaller rocks tumble and roll to a stop. Close, dry outdoor foley.",
+      "influence": 0.45
+    },
+    "processing": "Three strikes and three collapses, 48 kHz mono. Crack on contact, low block 181–238 ms later, irregular pebbles dissipating in the last half second."
+  }
+}

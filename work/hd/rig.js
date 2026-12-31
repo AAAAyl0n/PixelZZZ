@@ -1205,11 +1205,13 @@ function raster(opts){
   }
  }
  let rgba=new Uint8ClampedArray(W*H*4);
+ const pigment=opts.arena&&Pigment.brush(pix,W,O,B,opts.sun,false,opts.illumination);
  for(let i=0;i<pix.length;i++){
   let v=pix[i];if(!v)continue;
+  if(pigment)v=pigment(i,v);
   let r=v>>16,g=v>>8&255,b=v&255;
   let l=sun*(.74+.32*clamp((O+6-i%W)/12));
-  if(l>0){
+  if(!pigment&&l>0){
     let gain=l*clamp((g-27)*.02,.18,1);if(r>166&&r-g>17&&g-b>12)gain*=.45;
     r=r+gain*(r*.76+14);g=g+gain*(g*.78+11);b=b+gain*(b*.73+9);
   }

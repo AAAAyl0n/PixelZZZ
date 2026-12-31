@@ -5,9 +5,16 @@ async function test(){
  await arenaReady;cancelAnimationFrame(loopId);
  const check=(a,b)=>{if(!a)throw Error(b)};
  check(isBilly()&&weapon===1,'Billy not selected');
- check($('identity').innerText.includes('比利'),'identity');
+ const selected=group=>[...$(group).querySelectorAll('button[aria-pressed="true"]')];
+ const currentHero=id=>{
+   const [b,...others]=selected('members');
+   const name={billy:'比利',manato:'狛野真斗',silver:'安比'}[id];
+   check(!others.length&&b?.dataset.hero===id&&b.innerText.includes(name),'selected character '+id);
+ };
+ currentHero('billy');
+ check(selected('etherealTools')[0]?.id==='freePlay','free practice not selected');
  const poses=new Set();
- const aim=(x,y)=>{const [l,t,k]=fieldView(hero);cursor=[(x-l)*k,(y-t)*k]};
+ const aim=(x,y)=>{const [l,t,k]=cam=fieldView(hero);cursor=[(x-l)*k,(y-t)*k]};
  const tick=(n)=>{for(let i=0;i<n;i++){clock+=1/60;stepPlayer(1/60)}};
  let total=0;
  for(zoom=0;zoom<3;zoom++){
@@ -66,6 +73,7 @@ async function test(){
  check(!BillyFire.last.hit&&!hits,'miss must not count');
  for(let id of ['etherealDuel','etherealDuelB']){
    $(id).click();update(0);
+   check(selected('etherealTools')[0]?.id===id,'selected training mode '+id);
    const units=Duel.targets();
    check(units.length===(id==='etherealDuel'?2:1),'invalid roster');
    const front=units[0],back=units[1];
@@ -76,15 +84,32 @@ async function test(){
    check(front.hp===hp-1&&(!back||back.hp===30),'first target collision');
    if(back){
      front.x=hero.x-115;aim(back.x,back.y-56);tick(8);tryAttack();
+     // Live combat resolves hits together at the end of a simulation slice.
+     check(back.hp===30,'shot resolved outside simulation');tick(1);
      check(front.hp===hp-1&&back.hp===29,'must hit target behind vacated lane');
    }
    if(!back){
      // Keep shooting at the moving heavy even after the first impact.
      hero.held=true;
-     for(let i=0;i<490&&front.hp>0;i++){
-       aim(front.x,front.y-65);tick(1)
+     // Keep the original fire budget. A confirmed block costs one
+     // eight-frame shot, never credit a miss or a delayed trigger.
+     // Cap compensation at two holds so an immortal target still fails.
+     const maxExtra=2*Math.ceil(EtherImpact.guard.hold*60/8)*8;
+     let enabled=0,extra=0;
+     for(let i=0;i<550+maxExtra&&enabled<490+extra&&front.hp>0;i++){
+       const locked=Duel.stunned, shots=hero.guns.shots,last=front.resolve.last;
+       // Track the body in flight and make space after taking a hit.
+       joy=Duel.result.life<12&&EtherMoves.dist(hero,front)<245?4:null;
+       aim(front.x,front.y-(front.lift||0)-65);tick(1);
+       const hit=front.resolve.last;
+       if(hit!==last&&hit?.kind==='guard'){
+         check(!hit.clash&&!hit.damage&&hero.guns.shots===shots+1,'invalid blocked shot');
+         extra=Math.min(maxExtra,extra+8)
+       }
+       if(!locked)enabled++;
+       else if(Duel.stunned)check(hero.guns.shots===shots,'shot during hit stun');
      }
-     hero.held=false;
+     hero.held=false;joy=null;
      check(front.hp===0,'heavy did not die, hp='+front.hp);
      tick(175);check(Duel.targets().length===1&&Duel.targets()[0].hp===60,'heavy respawn');
    }
@@ -95,8 +120,14 @@ async function test(){
  restart(false);update(0);
  for(const id of ['manato','silver','billy']){
    key('KeyC',true);key('KeyC',false);
+   currentHero(id);
    check(Parts.front.variant===id&&!BillyFire.last,'switch '+id);
    tryAttack();update(.03);if(isBilly())tick(9);check(isBilly()?hero.guns.shots===1:hero.act==='attack','attack '+id)
+ }
+ for(const id of ['silver','manato','billy']){
+   $('members').querySelector('[data-hero="'+id+'"]').click();
+   currentHero(id);
+   check(Parts.front.variant===id,'direct selection '+id)
  }
  return {total,octants:poses.size,hands:hands.join(''),simulations:2};
 }
@@ -105,7 +136,11 @@ async function test(){
  try{
    const p=await browser.newPage({offline:true,viewport:{width:1280,height:900}}),errors=[];
    p.on('pageerror',e=>errors.push(e.message));
-   await p.goto(pathToFileURL(path.resolve(process.argv[2]||'manato/test.html')).href);
+   const url=pathToFileURL(path.resolve(process.argv[2]||'manato/test.html')).href;
+   await p.goto(url);
+   assert.deepEqual(await p.evaluate(async()=>{await arenaReady;return [Parts.front.variant,weapon,hero.x,hero.y]}),['silver',0,605,341]);
+   await p.goto(url+'?hero=billy');
+   assert.deepEqual(await p.evaluate(()=>StudioMotion.sets),require('../../../assets/motions.json').sets);
    console.log(await p.evaluate(test));
    const pos=await p.evaluate(()=>{
      cursor=null;restart(false);update(0);

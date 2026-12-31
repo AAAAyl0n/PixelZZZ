@@ -1,5 +1,6 @@
 const $=s=>document.getElementById(s);
-const game=$('game'),g=game.getContext('2d',{alpha:false}),stage=$('stage');
+const game=$('game'),stage=$('stage');
+const g=game.getContext('2d');
 const TAU=Math.PI*2,mod=(n,m)=>((n%m)+m)%m,cap=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>cap(t)**2*(3-2*cap(t));
 const dir=(x,y)=>mod(Math.round(Math.atan2(y,x)*4/Math.PI),8),vx=d=>Math.cos(d*Math.PI/4),vy=d=>Math.sin(d*Math.PI/4);
 const names=['直剑','双匕','弯刀'],angles=['东','东南','南','西南','西','西北','北','东北'],actions=['待机','跑动','转身','连招'],compareNames=['拖剑转身','双匕前冲','蓄力下劈'];
@@ -29,7 +30,7 @@ function directionPad(){
 
 // The camera, world footpoint, and aim point all use the source video's pixel grid.
 let cursor=null;
-const walkSpeed=[266,208],turnBy=(a,b)=>mod(b-a+4,8)-4,attackHeld=()=>hero.held||keys.has('KeyJ');
+const walkSpeed=[266,208],turnBy=(a,b)=>mod(b-a+4,8)-4,attackHeld=()=>!PlayerGuard.held()&&(hero.held||keys.has('KeyJ'));
 const pace={max:100,cost:20,drain:16,recovery:28,wait:.65,speed:1.5,burst:.19};
 function stopSprint(a,reset=false){
  a.rushArmed=false;a.sprinting=false;
@@ -46,7 +47,7 @@ function stepStamina(a,dt){
  const resting=Math.max(0,dt-a.cooldown);
  a.cooldown=Math.max(0,a.cooldown-dt);
  a.tired=Math.max(0,a.tired-dt);
- if(resting>0&&!a.sprinting&&a.act!=='dash'){
+ if(resting>0&&!a.guard?.active&&!a.sprinting&&a.act!=='dash'){
    a.stamina=Math.min(pace.max,a.stamina+pace.recovery*resting)
  }
  a.afterCost=Math.max(a.stamina,a.afterCost-dt*80);
@@ -61,11 +62,11 @@ function pointerFacing(a){
 function impact(t,d,w,no=1,double=false){
  hitAt=t;hitDir=d;lastWeapon=w;hits+=double?2:1;streak=clock+1;
  for(let i=0;i<(double?2:1);i++)numbers.push({t,d,w,x:foe[0]+((no+i)%3-1)*20,y:foe[1]-101-i*13,amt:w===2?4:w===1?1:2});
- sound(w===2?'crush':w===1?'glint':'hit')
+ sound(w===2?'crush':w===1?'glint':cold?'slash':clip?.kind==='thrust'?'pierce':'hit')
 }
 function clearHits(){Turf.reset();hitAt=-12;streak=0;hits=0;numbers=[]}
 function refreshPose(a){
- Object.assign(a,{bearing:a.d,head:a.d,aim:a.d,travel:a.d,stride:0,settle:-1,turn:0,
+ Object.assign(a,{guard:PlayerGuard.initial(),riposte:null,stepBeat:0,bearing:a.d,head:a.d,aim:a.d,travel:a.d,stride:0,settle:-1,turn:0,
   entry:null,exchange:-1,preWeapon:null,run:0,lastRun:-2,turnFrom:a.d,turnedAt:-2,drag:0,mask:0,
   time:0,act:'idle',move:0,frame:0,queue:false,evade:null,carry:null,held:false,
   stamina:pace.max,afterCost:pace.max,cooldown:0,tired:0,rushArmed:false,sprinting:false,
@@ -84,6 +85,7 @@ function faceStep(a,dt){
 function freePose(a){
  const dash=a.act==='dash',run=a.stride>.01||dash;
  let data={head:a.head,bearing:a.bearing,travel:a.travel,drag:a.drag,settle:a.settle,stepWeight:dash?1:a.stride,sprint:dash?0:a.sprintBlend};
+ if(a.riposte?.phase==='rush')data.burst={tick:11.4*a.riposte.time/a.riposte.duration,flow:false,leg:vx(a.d)<0?-1:1,origin:0};
  if(a.exchange>=0&&a.exchange<.15){
    data.exchange=a.exchange/.15;if(data.exchange<.5)data.weapon=a.preWeapon;
  }
@@ -120,9 +122,10 @@ function launch(d,m=0,entry=null){
  // A reversal into a very short thrust needs a plant before accelerating.
  const plant=Math.max(0,Math.ceil(Math.abs(turnBy(entry.bearing,d))*1.6)-Math.min(seq.entry,seq.contacts[0][0]));
  entry.plant=plant;
+ PlayerGuard.launch(a);
  // Snapshot the running wrists before interrupting the faster gait.
  a.sprinting=false;a.sprintBlend=0;
- Object.assign(a,{strike:d,aim:d,move:m,act:'attack',entry,attack:seq,frame:-plant,
+ Object.assign(a,{strike:d,aim:d,move:m,act:'attack',entry,attack:seq,frame:-plant,contactsDone:new Set(),lastCut:null,
   plant,time:0,settle:-1,exchange:-1,mask:0,queue:false,carry:null,evade:null,drag:0})
 }
 function tryAttack(){
@@ -136,6 +139,7 @@ function beginDash(d){
  if(a.stamina+1e-7<pace.cost){a.tired=.24;return false}
  Object.assign(a,{act:'dash',stride:1,travel:d,time:0,settle:-1,exchange:-1,queue:false,carry:null,
    sprinting:false,sprintBlend:0,rushArmed:true,dashThrough:directionPad()!==null&&a.stamina>pace.cost});
+ PlayerGuard.drop(a);a.riposte=null;
  spendStamina(a,pace.cost);
  sound('dash');return true
 }
@@ -154,15 +158,33 @@ function bound(a){
  const ex=a.x-foe[0],ey=(a.y-foe[1])/.74,l=Math.hypot(ex,ey);
  if(l<=.01){a.x=foe[0]-vx(a.d)*55;a.y=foe[1]-vy(a.d)*40.7}
  else if(l<55){a.x=foe[0]+ex/l*55;a.y=foe[1]+ey/l*40.7}
- a.x=cap(a.x,44,1216);a.y=cap(a.y,125,494)
 }
 function footwork(a,md,dt,k=1,sprint=0){
  if(md!==null){
+   const beat=(a.stepBeat||0)+dt*k*mix(1,pace.speed,sprint)*walkSpeed[0]/46;
+   if(beat>=1)sound('step',a.x,[1.08,1,.84][weapon],sprint?.92:k<.5?.47:.73);
+   a.stepBeat=beat%1;
    a.travel=md;a.stride=cap(a.stride+dt*13,0,k);
    const travel=dt*k*mix(1,pace.speed,sprint);
    a.x+=travel*vx(md)*walkSpeed[0];a.y+=travel*vy(md)*walkSpeed[1]
  }else a.stride=cap(a.stride-dt*11);
  a.run=mod(a.run+dt*(2.36+.7*a.stride)*cap(a.stride*2)*(1+.33*sprint),1)
+}
+// The two lateral limits meet at one corner on either side of the blade.
+// Collision and the range overlay use these same unprojected dimensions.
+function meleeBounds(shape,range,big,stoneRadius=0){
+ const base=shape===1?35:shape===3?61:49,extra=stoneRadius||(big?6:0);
+ const start=stoneRadius||13,spread=1.35,slope=.06;
+ const reach=range+(stoneRadius||(big?11:0));
+ const halfAt=f=>Math.min(start+spread*f,base+f*slope+extra);
+ return {reach,corner:(base+extra-start)/(spread-slope),halfAt,
+   contains(f,lat,round){
+     if(f<=0||Math.abs(lat)>=halfAt(f))return false;
+     return round?f*f+lat*lat<reach*reach:f<reach
+   },
+   // At the end of Manato's straight flank, R sin(a) = base + extra + slope R cos(a).
+   arcAngle:()=>Math.atan(slope)+Math.asin((base+extra)/(reach*Math.hypot(1,slope)))
+ }
 }
 function advanceStrike(a,md,dt){
  const seq=a.attack,prev=a.frame,dir0=a.strike;
@@ -184,16 +206,32 @@ function advanceStrike(a,md,dt){
  footwork(a,md,dt,k);
  // Recoil beats move the root with the wrist. Advance the pose clock through the same hit hold.
  let dx=Hero.driveAt(seq,Hero.braced(seq,next,a.mask))-Hero.driveAt(seq,Hero.braced(seq,prev,a.mask));
+ if(a.riposte?.phase==='strike')dx=0;
  a.x+=vx(dir0)*dx;a.y+=vy(dir0)*dx*.78;bound(a);
  a.aim=pointerFacing(a);
- const ex=foe[0]-a.x,ey=(foe[1]-a.y)/.78,fwd=ex*vx(dir0)+ey*vy(dir0),lat=ey*vx(dir0)-ex*vy(dir0);
- seq.contacts.forEach(([t,hold,shape,range],i)=>{
-   const draw=Math.max(.03,t-(weapon===2?3:weapon===1?1.5:2.45));
-   if(prev<draw&&next>=draw)sound(weapon===1?'flick':weapon===2?'swing':'steel');
-   if(prev<t&&next>=t)disturb(a.x,a.y,dir0,weapon,seq,i);
-   if(prev<t&&next>=t&&fwd>0&&fwd<range&&Math.abs(lat)<(shape===1?35:shape===3?61:49)+fwd*.06&&Math.abs(lat)<fwd*1.35+13){
-     a.mask|=1<<i;impact(clock,dir0,weapon,hits,seq.kind==='flurry'&&t===30)
+ seq.contacts.forEach(([t,,shape,range],i)=>{
+   const draw=windFrame(seq,i,config,a.riposte?.rate);
+   if(startEdit<draw&&nextEdit>=draw)weaponAir(seq,i,weapon,a.x);
+   if(!(prev<t&&next>=t))return;
+   disturb(a.x,a.y,dir0,weapon,seq,i);
+   if(Duel.ended)return;
+   // Record the exact pose and target centres before recoil or a broken
+   // pillar changes the scene. A miss has a contact frame too.
+   if(seq.heavy)a.lastCut={x:a.x,y:a.y,d:dir0,i,t,targets:[],
+     stones:Quarry.pillars.filter(p=>p.hp)};
+   for(const target of Duel.targets()){
+     const {x,y}=EtherMoves.delta(a,target),fwd=x*vx(dir0)+y*vy(dir0),lat=y*vx(dir0)-x*vy(dir0);
+     const big=(target.form??Rival.form)==='heavy';
+     const box=meleeBounds(shape,range,big);
+     const hit=box.contains(fwd,lat,seq.heavy)&&
+       !(target.lift>64)&&!Quarry.obstructed(a,target);
+     if(seq.heavy)a.lastCut.targets.push({x:target.x,y:target.y,big,hit});
+     const key=i*4+target.slot+1;
+     if(!hit||a.contactsDone?.has(key))continue;
+     a.contactsDone?.add(key);a.mask|=1<<i;
+     impact(clock,dir0,weapon,hits,seq.kind==='flurry'&&t===30,undefined,target,i)
    }
+   Quarry.slash(a,dir0,range,shape,weapon)
  });
  a.d=a.bearing=a.head=a.strike;
  if(a.evade!==null&&(next>=lastHit+3||seq.contacts.some(([t,hold],i)=>next>=t+hold+1&&i+1<seq.contacts.length&&next<seq.contacts[i+1][0]-4))&&beginDash(a.evade))return;
@@ -217,6 +255,7 @@ function stepOne(dt){
  if(md===null&&a.act!=='dash')stopSprint(a);
  stepStamina(a,dt);
  a.aim=pointerFacing(a);a.time+=dt;
+ if(Riposte.step(a,dt)||PlayerGuard.step(a,dt,md))return;
  if(a.exchange>=0){a.exchange+=dt;if(a.exchange>=.15)a.exchange=-1}
  if(a.act==='attack'){advanceStrike(a,md,dt);return}
  if(a.act==='dash'){
@@ -261,15 +300,39 @@ function stepPlayer(dt){
  while(dt>1e-8){
    let step=Math.min(dt,1/60);
    if(hero.act==='dash'&&hero.time<pace.burst-1e-8)step=Math.min(step,pace.burst-hero.time);
-   stepOne(step);dt-=step
+   stepOne(step);dt-=step;
+   if(hero.guard.cut)PlayerGuard.afterContact(hero)
  }
  return playerPose(hero)
 }
 
 // Draw once in screen space, independently of the camera and field lighting.
 const staminaText=$('stamina');
-let meterWidth=1260;
-new ResizeObserver(([item])=>{meterWidth=item.contentRect.width||1260}).observe(game);
+const arenaWidth=game.width;
+let meterWidth=arenaWidth,viewScale=1;
+// Match the arena buffer to the actual display pixels so the browser
+// doesn't resample the sprite grid after the camera has drawn it.
+const fitViewport=(()=>{
+ let dirty=true,ratio=0,lastMode;
+ const invalidate=()=>{dirty=true};
+ new ResizeObserver(invalidate).observe(game);
+ window.addEventListener('resize',invalidate);
+ return ()=>{
+   const dpr=window.devicePixelRatio||1;
+   if(!dirty&&ratio===dpr&&mode===lastMode)return;
+   const rect=stage.getBoundingClientRect();
+   if(!rect.width||!rect.height)return;
+   dirty=false;ratio=dpr;lastMode=mode;meterWidth=rect.width;
+   // Snap both edges, including fractional sidebar offsets. The motion
+   // editor and reference frames keep their original coordinate system.
+   const w=mode?1260:Math.max(1,Math.round(rect.right*dpr)-Math.round(rect.left*dpr));
+   const h=mode?530:Math.max(1,Math.round(rect.bottom*dpr)-Math.round(rect.top*dpr));
+   viewScale=mode?1:w/arenaWidth;
+   if(game.width===w&&game.height===h)return;
+   if(cursor){cursor[0]*=w/game.width;cursor[1]*=h/game.height}
+   game.width=w;game.height=h
+ }
+})();
 function drawStamina(a){
  const value=cap(a.stamina/pace.max),count=Math.floor(a.stamina+1e-7);
  if(staminaText.value!==count)staminaText.value=count;
@@ -383,12 +446,12 @@ function cueAuto(from,to){
  for(let w=0;w<3;w++){
    let start=openings[w];
    for(let seq of Hero.stages[w]){
-     for(let [h] of seq.contacts){
-       const time=start+h/60,draw=start+Math.max(.03,h-(w===2?3:w===1?1.5:2.45))/60;
-       if(from<draw&&to>=draw)sound(w===1?'flick':w===2?'swing':'steel');
+     for(const [i,[h]] of seq.contacts.entries()){
+       const time=start+h/60,draw=start+windFrame(seq,i)/60;
+       if(from<draw&&to>=draw)weaponAir(seq,i,w);
        if(from<time&&to>=time){
          const p=sequence(w,time-openings[w]);
-         disturb(p.x,p.y,p.d,w,seq,seq.contacts.findIndex(c=>c[0]===h));
+         disturb(p.x,p.y,p.d,w,seq,i);
          impact(clock,w?4:0,w,hits,seq.kind==='flurry'&&h===30)
        }
      }
@@ -418,7 +481,7 @@ function field(p){
  Turf.draw(g,l,top,W,H,clock,[[p.x,p.y,!auto&&hero.act==='dash'],[tx,ty]]);g.translate(-l,-top);
  let light=Turf.light(p.x,p.y);
  shadow(g,p.x,p.y);shadow(g,tx,ty);
- const paintA=()=>{const sprite=Hero.draw(g,p.x,p.y,{...p,t:clock,sun:light*.93,grassMask:true},3.4,bones);Turf.foreground(g,p.x,p.y,0,0,sprite?.raised)};
+ const paintA=()=>{const sprite=Hero.draw(g,p.x,p.y,{...p,t:clock,arena:true,sun:light*.93,grassMask:true},3.4,bones);Turf.foreground(g,p.x,p.y,0,0,sprite?.raised)};
  const paintB=()=>{Rival.draw(g,tx,ty,p.x<tx?4:0,age<.32?'hit':'idle',age<.32?Math.pow(age/.32,.78):mod(clock*.55,1),Turf.light(tx,ty),cap(1-age/.060)*(lastWeapon===1?.57:lastWeapon===2?.76:.68));Turf.foreground(g,tx,ty)};
  if(p.y<ty){paintA();paintB()}else{paintB();paintA()}
  actionFx(g,p);
@@ -430,6 +493,7 @@ function field(p){
     let k=y-24*Math.sin(Math.PI*.71*u)-4;g.strokeText('−'+amt,x,k);g.fillText('−'+amt,x,k);g.restore()
   }
  }
+ EtherRanges.sword(g,p);
  g.restore()
 }
 
@@ -557,4 +621,3 @@ function compare(frame){
  g.fillStyle='#e7e4bc8c';g.fillRect(629,0,2,530);
  return p
 }
-

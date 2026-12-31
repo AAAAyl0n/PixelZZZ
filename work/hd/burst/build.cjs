@@ -14,7 +14,7 @@ const range=1.4;
 replace('speed:1.5,burst:.19',`speed:1.5,burst:13/60,burstX:${120*range},burstY:${93*range}`);
 // Ability time is independent of the stamina regeneration delay. Charge
 // only on launch, never on an input buffered during a sword swing.
-replace('cost:20,drain:1.6,recovery:28','dashCD:1.6,drain:3.2,recovery:28');
+replace('cost:20,drain:','dashCD:1.6,drain:');
 replace('afterCost:pace.max,cooldown:0','afterCost:pace.max,cooldown:0,dashCooldown:0');
 replace('if(a.stamina+1e-7<pace.cost){a.tired=.24;return false}', 'if(a.dashCooldown>0)return false;');
 replace("if(a.act==='dash')return;\n if(a.stamina+1e-7<pace.cost){a.tired=.24;return}",

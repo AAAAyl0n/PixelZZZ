@@ -1,7 +1,7 @@
 // Only the free edge of the swing paints air. Blade deformation is already
 // in the character raster. Collision feedback is handled separately below.
 function volt(g,x,y,p,unit=3.4,front=true){
- if(p.act!=='attack')return;
+ if(p.deflect||p.act!=='attack')return;
  if(p.weapon===1)return knifeWake(g,x,y,p,unit,front,pose(p));
  if(p.weapon!==0)return;
  const a=pose(p),z=steelMotion(p,a);

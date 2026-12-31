@@ -204,6 +204,7 @@ function scatter(x,y,dx,dy,n,r,t,mode,side){
       color:pack(value*(bright?.98:.83),value,value*.37),light:pack(value*1.08,value+16,value*.47)})
  }
 }
+const airborne=0xffff;
 function fly(t,w,h){
  for(let i=loose.length-1;i>=0;i--){
    const b=loose[i],u=(t-b.start)/b.life;
@@ -215,7 +216,7 @@ function fly(t,w,h){
    const size=u>.78?1:2;
    for(let j=0;j<=size;j++){
      const a=x+round(j*Math.cos(angle)),v=y+round(j*sin(angle));
-     if(a>=0&&a<w&&v>=0&&v<h){bits[v*w+a]=j===size?b.light:b.color;roots[v*w+a]=0}
+     if(a>=0&&a<w&&v>=0&&v<h){bits[v*w+a]=j===size?b.light:b.color;roots[v*w+a]=airborne}
    }
  }
 }
@@ -239,7 +240,7 @@ function foreground(g,x,y,ox=0,oy=0,raised=null){
      const i=(sy+v)*w+sx+u,dx=left+u+.5-X;
      // Blend between adjacent root rows as a foot passes. Long stems behind the feet stay behind.
      const z=roots[i]+viewY-Y;
-     if(z<1.6||abs(dx)>=17.8)continue;
+     if(roots[i]===airborne||z<1.6||abs(dx)>=17.8)continue;
      const inside=smooth((17.8-abs(dx))/7.4);
      let a=rim*inside*smooth((z-1.6)/3.25);
      if(raised){
@@ -261,6 +262,7 @@ function draw(g,left,top,W,H,t,people=[],live=true){
    surface.width=w;surface.height=h;roots=new Uint16Array(w*h);data=ctx.createImageData(w,h);bits=new Uint32Array(data.data.buffer);
    if(wave.length<w+h+span+32)wave=new Float32Array(w+h+span+32)
  }
+
  for(let x=0;x<w+h+span+20;x++)wave[x]=1.9*sin((x+x0+y0)*.035-t*2.4)+.86*sin((x+x0+y0)*.074-t*3.26);
  viewX=x0;viewY=y0;roots.fill(0);
  tread(people,t,live);
@@ -310,13 +312,38 @@ function draw(g,left,top,W,H,t,people=[],live=true){
  ctx.putImageData(data,0,0);
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.drawImage(surface,x0*2-round(left),y0*2-round(top),w*2,h*2);g.restore()
 }
+// A ground line sits on the short turf. Taller stems in front interrupt
+// it according to the *visible* height above each root, after wind, steps
+// and pressure waves. Reuse the main pass's depth map; don't grow a second
+// field or read pixels back from the game canvas.
+const cover=document.createElement('canvas'),coverCtx=cover.getContext('2d');
+const bladeAlpha=Uint32Array.from({length:span},(_,z)=>round(255*smooth((z-9)/8))<<24);
+let veil,alpha;
+function occludeGuides(g){
+ const w=surface.width,h=surface.height;
+ if(!veil||veil.width<w||veil.height<h){
+   cover.width=max(cover.width,w);cover.height=max(cover.height,h);
+   veil=coverCtx.createImageData(cover.width,cover.height);
+   alpha=new Uint32Array(veil.data.buffer)
+ }
+ for(let y=0;y<h;y++){
+   for(let x=0,i=y*w,j=y*veil.width;x<w;x++,i++,j++){
+     const root=roots[i];
+     alpha[j]=root===airborne?0xff000000:root>y?bladeAlpha[root-y]:0
+   }
+ }
+ coverCtx.putImageData(veil,0,0,0,0,w,h);
+ g.save();
+ g.globalCompositeOperation='destination-in';
+ g.imageSmoothingEnabled=true;
+ g.drawImage(cover,0,0,w,h,viewX*2,viewY*2,w*2,h*2);
+ g.restore()
+}
 function light(x,y){
  x=round(x/2);y=round(y/2)-6;
  let total=0;
  for(let j=-5;j<=5;j+=5)for(let i=-5;i<=5;i+=5)total+=sun[index(x+i,y+j)];
  return total/2295
 }
-return {draw,light,foreground,slash,reset}
+return {draw,light,foreground,occludeGuides,slash,reset}
 })();
-
-

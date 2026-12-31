@@ -115,6 +115,8 @@ const motion=(()=>{
  function checkedSets(input,legacy=input.openings!==1){
    return Object.fromEntries(Object.keys(table).map(v=>[v,validate(v,input[v]||{},legacy)]));
  }
+ // A browser save is a complete snapshot, including any actions the user reset.
+ studio.sets=checkedSets(/*PROJECT_MOTIONS*/{},false);
  let savedNote='动作已存本机',savedData=null,historyId='',beforeId='',unreadable=false;
  try{
    savedData=localStorage.getItem(storeKey);
@@ -247,7 +249,7 @@ const motion=(()=>{
  for(const i of [5,6,7,4,-1,0,3,2,1]){
    if(i<0){const cross=document.createElement('div');cross.textContent='⌖';$('directions').append(cross);continue}
    const b=button('directions','',()=>{pause();d=dir=i;mark=-1;f=Math.min(f,last());render()});
-   b.title=labels[i];b.dataset.facing=i;b.innerHTML='<canvas width="76" height="76"></canvas><span>'+labels[i]+'</span>';thumbs[i]=b;
+   b.title=labels[i];b.setAttribute('aria-label',b.title);b.dataset.facing=i;b.innerHTML='<canvas width="76" height="76"></canvas><span>'+labels[i]+'</span>';thumbs[i]=b;
  }
  ids.forEach((i,j)=>{
    const line=document.createElement('div');line.className='mLine';
@@ -533,22 +535,19 @@ const motion=(()=>{
    if(changed){fromLast=false;f=firstPose()}
    weaponMenu();render();
  }
- for(const btn of all('#heros button'))btn.addEventListener('click',sync);
  function switchTo(next){
    if(next===active)return;
-   finish();compare(false);el('menu').hidden=true;pause();active=next;
+   finish();compare(false);fileMenu(false);pause();if(active)write();active=next;
    host.classList.toggle('animating',active);
-   panel.hidden=!active;el('showMotion').classList.toggle('on',active);el('showArt').classList.toggle('on',!active);
+   panel.hidden=!active;studioHeader();
    el('toGame').lastChild.nodeValue=active?'应用到战斗':'回到战斗';
-   if(active){sync();surface.focus({preventScroll:true})}
+   if(active)sync();
    else{
      base=false;invalidate();
      const part=id===getHead(dir)||!Object.hasOwn(db[who],id)||!visibleParts(dir).has(id)?null:id;
-     choose(who,d,part);status();layout();previewDraw();board.focus({preventScroll:true});
+     choose(who,d,part);status();layout();previewDraw();
    }
  }
- el('showMotion').onclick=()=>switchTo(true);
- el('showArt').onclick=()=>switchTo(false);
  function toBattle(){
    const move=strike(m);
    const hand=firing()&&f>=seq().contacts[1][0]?1:0;
@@ -579,7 +578,7 @@ const motion=(()=>{
    if(target){e.preventDefault();if(!e.repeat||key.startsWith('Arrow'))$(target).click()}
  }
  const resize=new ResizeObserver(()=>render());resize.observe(surface);resize.observe(strip);
- return {get active(){return active},sync,keydown,toBattle,leave(){
+ return {historyReady,get active(){return active},get dragging(){return grabbing||sliding||dialDrag},switchTo,sync,keydown,toBattle,leave(){
    pause();write();base=false;invalidate();grabbing=sliding=null;
  }};
 })();

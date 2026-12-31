@@ -28,8 +28,36 @@ function partGrass(s){
    }
  }
 }
+// The jade gust brushes the tips and releases them in its wake.
+// Derive contact from the live front, without spawning a second wave.
+function stirJade(s){
+ const {spec,duration,life}=EtherPulse,reach=spec.max,depth=EtherMoves.depth;
+ const fade=1-smooth((s.age-duration)/(life-duration));
+ const travel=duration/reach,ax=Math.cos(s.angle),ay=Math.sin(s.angle);
+ const edge=Math.cos(spec.arc);
+ const limit=min(reach,(s.age+.042)/travel);
+ for(let y=floor((s.y-limit*depth)*.5);y<=(s.y+limit*depth+20)*.5;y++){
+   const row=(y&M)*count;
+   for(let k=row;k<row+count;k++){
+     const dx=2*grassDx(bx[k]-.5*s.x);
+     if(abs(dx)>limit)continue;
+     const dy=(2*y-s.y-height[k]*.48)/depth;
+     const r=Math.sqrt(dx*dx+dy*dy);
+     if(r<8||r>limit)continue;
+     const cone=smooth(((dx*ax+dy*ay)/r-edge)/.075);
+     if(!cone)continue;
+     const t=s.age-r*travel-(height[k]-12)*.0014;
+     if(t<-.027||t>.185)continue;
+     const amount=1.57*cone*fade*smooth((r-8)/31)*smooth((reach-r)/26);
+     const flex=smooth((t+.027)/.057)*(1-smooth((t-.03)/.103));
+     const spring=smooth((t-.086)/.045)*(1-smooth((t-.131)/.054));
+     gustX[k]+=amount*(height[k]*.65*dx/r+bend[k]*.29)*(flex-.14*spring);
+     gustP[k]+=amount*(.49+.12*dy/r)*(flex+.018*spring)
+   }
+ }
+}
 function pressMeadow(s){
- const {depth,end,delay,drift}=HammerField.ring;
+ const {end,delay,drift}=HammerField.ring,depth=s.waveDepth;
  if(s.age<delay-.04||s.age>delay+HammerField.ring.fadeEnd+.48)return;
  const limit=end+drift+7;
  for(let y=floor((s.y-limit*depth)*.5);y<=(s.y+limit*depth+16)*.5;y++){
@@ -65,7 +93,7 @@ function pressMeadow(s){
 // region to avoid feeding one already displaced pixel into the next.
 let airBuffer=new Uint32Array(0);
 function refractMeadow(s,w,h){
- const {depth,delay}=HammerField.ring;
+ const {delay}=HammerField.ring,depth=s.waveDepth;
  const attack=smooth((s.age-delay+.01)/.058);
  if(!attack||s.age>delay+HammerField.ring.fadeEnd)return;
  const radius=HammerField.visualRadius(s.age),reach=radius+30;

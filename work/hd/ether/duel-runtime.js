@@ -3,17 +3,30 @@
 const Duel=(()=>{
  const home=foe.slice(),max=12;
  const heavy=()=>Rival.form==='heavy';
- let simulation=null,training='normal',life=max,units=[],slams=[],wave=0;
- let push=null;
+ let simulation=null,training='normal',life=max,units=[],slams=[],pulses=[],wave=0;
+ let evadeMark=null,team,prior=null,lab=null;
+ const {depth,point,dist,wrap}=EtherMoves;
+ const overlap=new Set();
+ let settleDelay=0;
  let end=0,elapsed=0,hurt=-1,hurtDir=0,framing=0,nextWave=-1;
  const active=()=>!!simulation&&!mode&&!auto;
  const repeatHeavy=()=>simulation==='b';
+ const yard=()=>simulation==='c';
+ const pairs={
+   duo:['ram','gravity','冲撞 + 引力'],ram:['ram','jade','冲撞 + 蓄能'],
+   gravity:['gravity','jade','引力 + 蓄能'],heavy:['ram','heavy','冲撞 + 重型']
+ };
+ const choice=new URLSearchParams(location.search).get('pair');
+ let pair=Object.hasOwn(pairs,choice)?choice:'duo';
  const formName=()=>heavy()?'重型以骸':'普通以骸';
- function make(slot,x,y,wait){
-   const maxHp=heavy()?60:30;
-   return {slot,x:cap(x,50,1210),y:cap(y,heavy()?166:132,489),wait,hp:maxHp,maxHp,
-     form:Rival.form,act:'idle',variant:'plain',phase:0,facing:4,angle:0,deadTime:0,
+ function make(slot,x,y,wait,form=Rival.form){
+   const maxHp=EtherMoves.profiles[form].hp;
+   const v={slot,x,y,wait,hp:maxHp,maxHp,
+     jade:null,
+     resolve:EtherImpact.init(form),form,act:'idle',variant:'plain',phase:0,facing:4,angle:0,deadTime:0,fall:0,fallTime:0,
      lastHit:-12,dir:0,weapon:0,cold:false}
+   Quarry.constrain(v);
+   return v
  }
  const primary=()=>units.find(v=>v.hp>0)||units.at(-1);
  function sync(){
@@ -21,22 +34,39 @@ const Duel=(()=>{
    foe[0]=first?.x??home[0];foe[1]=first?.y??home[1]
  }
  function spawn(n){
-   wave=n;nextWave=-1;
-   const side=hero.x<918?1:-1;
+   pending=[];collecting=false;shake=prior=null;hero.resolve=EtherImpact.init('player');
+   PlayerGuard.clear();
+   wave=n;nextWave=-1;slams=[];pulses=[];evadeMark=null;overlap.clear();team=EtherTactics.group(hero);
+   const side=vx(hero.d)<-.1?-1:1;
+   const delay=EtherMoves.profiles[n===1?'normal':'heavy'].entry;
    Rival.setForm(n===1?'normal':'heavy');
-   if(n===1){
-     const y=cap(hero.y,197,416);
-     units=[make(0,hero.x+108*side,y-26,.72),make(1,hero.x+205*side,y+54,1.59)];
+   if(yard()){
+     Object.assign(hero,{x:535,y:341,d:0,head:0,bearing:0,aim:0});
+     team.prev={x:hero.x,y:hero.y};
+     units=pairs[pair].slice(0,2).map((kind,i)=>{
+       const v=make(i,i?385:809,i?462:341,i?.75:.32,kind==='heavy'?'heavy':'normal');
+       if(kind==='jade')v.jade=EtherPulse.init();
+       else if(kind!=='heavy')v.kind=kind;
+       return v
+     })
+   }else if(n===1){
+     const y=hero.y;
+     units=[make(0,hero.x+108*side,y-26,delay),make(1,hero.x+205*side,y+54,delay)];
+     units[1].jade=EtherPulse.init();
    }else{
-     units=[make(0,hero.x+188*side,hero.y-6,.87)];
+     units=[make(0,hero.x+188*side,hero.y-6,delay)];
      hitAt=-12;hits=0;streak=0
    }
-   for(const v of units)v.facing=dir(hero.x-v.x,(hero.y-v.y)/.78);
+   for(const v of units){
+     v.facing=dir(hero.x-v.x,(hero.y-v.y)/depth);EtherTactics.init(v,team)
+   }
    sync()
  }
  function reset(){
-   life=max;wave=0;units=[];slams=[];framing=elapsed=end=0;hurt=-1;nextWave=-1;
-   push=null;
+   overlap.clear();EtherRanges.clear();Quarry.reset(active()&&yard());
+   if(lab)lab.isolated=false;
+   life=max;wave=0;units=[];slams=[];pulses=[];framing=elapsed=end=0;hurt=-1;nextWave=-1;
+   pending=[];collecting=false;shake=evadeMark=prior=team=null;hero.resolve=null;
    if(active())spawn(repeatHeavy()?2:1);else sync()
  }
  function off(){
@@ -44,174 +74,664 @@ const Duel=(()=>{
    simulation=null;reset()
  }
  function control(){
-   if($('backToWork'))return;
-   const group=document.createElement('div');
-   group.id='etherealTools';group.setAttribute('role','group');group.setAttribute('aria-label','以骸');
-   if(!active()){
-     btn(formName(),()=>{
-       Rival.setForm(heavy()?'normal':'heavy');
-       syncButton();game.focus({preventScroll:true})
-     });
-     const choose=buttons.lastElementChild;
-     choose.id='etherealForm';
-     choose.insertAdjacentHTML('afterbegin','<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35"><path d="M2 5h11.5L10.5 2M14 11H2.5l3 3"/></svg>');
-     function syncButton(){
-       choose.dataset.form=Rival.form;
-       choose.querySelector('span').textContent=formName();
-       choose.title=heavy()?'切换为普通以骸':'切换为重型以骸';
-       choose.setAttribute('aria-label',formName()+'，'+choose.title)
-     }
-     syncButton();group.append(choose)
+   const choose=$('etherealForm');
+   function syncForm(){
+     choose.hidden=active()||auto||!!mode;
+     choose.dataset.form=Rival.form;
+     choose.querySelector('span').textContent=formName();
+     choose.title=heavy()?'切换为普通以骸':'切换为重型以骸';
+     choose.setAttribute('aria-label',formName()+'，'+choose.title)
    }
-   for(const [id,name,description] of [
-     ['a','etherealDuel','先迎战两只普通以骸，再挑战一只重型以骸'],
-     ['b','etherealDuelB','单独迎战重型以骸，击破后自动刷新']
-   ]){
-     const selected=active()&&simulation===id;
-     const label='战斗模拟'+id;
-     btn(label,()=>{
-       if(selected)off();
+   syncForm();
+   choose.onclick=()=>{
+     Rival.setForm(heavy()?'normal':'heavy');
+     syncForm();game.focus({preventScroll:true})
+   };
+   const lineup=$('quarryLineup');
+   if(lineup)lineup.hidden=!yard()||!active();
+   for(const [id,button] of [[null,$('freePlay')],['a',$('etherealDuel')],['b',$('etherealDuelB')],['c',$('etherealDuelC')]]){
+     const selected=!auto&&simulation===id;
+     button.setAttribute('aria-pressed',String(selected));
+     button.onclick=()=>{
+       if(!id||selected)off();
        else{
          if(!simulation)training=Rival.form;
          simulation=id
        }
        restart(false);game.focus({preventScroll:true})
-     },selected,selected?'退出战斗模拟，返回自由试招':description);
-     const button=buttons.lastElementChild;
-     button.id=name;button.classList.add('simulation');
-     button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(selected));
-     group.append(button)
+     }
    }
-   buttons.append(group)
  }
  function finish(result){
-   end=result;elapsed=0;clearInputs()
+   end=result;elapsed=0;pulses=[];EtherRanges.clear();clearInputs();
+   hero.resolve.buffer=null;
+   for(const v of units)if(v.hp){
+     clearMove(v);EtherTactics.release(v,team);
+     if(v.jade)v.jade=EtherPulse.init();
+     v.state='observe';v.resolve=EtherImpact.init(v.form)
+   }
  }
  function targets(){
    if(!active())return [{slot:-1,x:foe[0],y:foe[1]}];
    return units.filter(v=>v.hp>0)
  }
- function struck(w,double,index=0,d=0,cold=false){
+ // Only a simulation slice collects contacts. Direct hits from an external
+ // caller outside simulation (e.g. a fixed test probe) resolve immediately.
+ let collecting=false,pending=[],shake=null;
+ const resistance=EtherImpact.resistance;
+ function collect(target,attacker,profile,angle,at,weap,cold=false,source=attacker,record=null,heading=angle){
+   pending.push({target,attacker,source,record,profile,angle,at,weap,cold,heading});
+   if(!collecting)flush()
+ }
+ function struck(w,double,index=0,d=0,cold=false,segment=0,at=null){
    const v=units[index];
-   if(!active()||end||!v||!v.hp)return;
-   const damage=(w===2?4:w===1?1:2)*(double?2:1);
-   v.hp=Math.max(0,v.hp-damage);v.dir=d;v.weapon=w;v.cold=cold;v.lastHit=clock;
-   // Nonlethal hits still flash and remove HP through hyperarmor. Never
-   // rewind a heavy's approach or its next-attack timer with repeated hits.
-   if(v.hp&&v.form==='heavy'){
-     if(v.act==='attack'){
-       if(v.phase<Rival.hammer.contact(true))return;
-       v.wait=(1-v.phase)*Rival.hammer.seconds(true)+.66
-     }
-   }else v.wait=.44;
-   v.act=v.hp?'idle':'death';v.phase=0;v.variant='plain';
+   if(!active()||end||!v?.hp)return;
+   const p=EtherImpact.attack(w,hero.act==='attack'&&weapon===w?hero.move:0,segment,double);
+   const ray=d*Math.PI/4;
+   const a=w===1?Math.atan2((v.y-hero.y)/depth,v.x-hero.x):ray;
+   // Keep the blade's aim separate from recoil skew. Billy's incoming
+   // ray is screen-space; unproject it once for the ground-plane fan.
+   const heading=w===1&&at?Math.atan2(Math.sin(ray)/depth,Math.cos(ray)):a;
+   const big=v.form==='heavy';
+   at??={x:v.x-Math.cos(a)*(big?31:23),y:v.y-(v.lift||0)-(big?80:62)-Math.sin(a)*12};
+   const counter=hero.riposte?.phase==='strike'&&hero.riposte.target===v&&segment===0;
+   collect(v,hero,counter?{...p,riposte:true,stop:Math.max(.065,p.stop)}:p,a+p.skew*(Math.cos(a)<0?-1:1),at,w,cold,hero,null,heading)
+ }
+ function cancel(v){
+   if(v===hero){
+     stopSprint(hero,true);PlayerGuard.drop(hero);hero.riposte=null;
+     Object.assign(hero,{act:'idle',time:0,stride:0,attack:null,frame:0,move:0,
+       mask:0,entry:null,carry:null,evade:null,queue:false,burstClip:null,settle:-1,contactsDone:null});
+     if(hero.guns)hero.guns.queue=0;
+     return
+   }
+   if(v.move==='gravity'&&v.time>=v.spec.pullStart&&v.time<v.spec.start)Quarry.collapse(v);
+   if(v.jade&&!v.hp)v.jade=EtherPulse.init();
+   if(v.spec&&v.time<v.spec.start)EnemyRecords.count(v.record,'cut');
+   if(v.spec&&v.time>=v.spec.start&&v.time<v.spec.end)team.quiet=Math.max(team.quiet,EtherMoves.gap);
+   // A punish never shortens the remaining recovery plus the ready interval.
+   const recovery=v.state==='recover'&&v.spec?v.spec.total-v.time+EtherMoves.profiles[v.form].interval:0;
+   v.wait=Math.max(v.wait,recovery);
+   v.fall=v.lift||0;v.fallTime=0;
+   clearMove(v);v.plan=0;v.act=v.hp?'idle':'death';v.state=v.hp?'hit':'death';
+   EtherTactics.release(v,team);
    if(!v.hp){
-     sync();
-     if(!units.some(other=>other.hp)){
-       if(repeatHeavy())nextWave=1;
-       else if(wave===1)nextWave=1.05;
-       else finish(1)
+     if(hero.riposte?.target===v)hero.riposte=null;
+     overlap.delete(v.slot);
+     for(const ally of units)if(ally.hp&&!ally.spec){ally.plan=0;ally.side=0;ally.target=null}
+     sync()
+   }
+ }
+ function register(e,h){
+   const v=e.target,dead=h.kind==='death',player=v===hero;
+   if(player){
+     EnemyRecords.count(e.record,h.clash?'perfect':h.kind==='guard'?'block':'hit');
+     if(e.attacker?.move==='cleave')e.attacker.sweepResult=h.kind;
+     if(h.clash)hero.riposte=e.source?.hp?{target:e.source,phase:'ready',queued:false}:null;
+     if(h.damage){hero.riposte=null;life=Math.max(0,life-h.damage);hurt=clock;hurtDir=dir(Math.cos(h.angle),Math.sin(h.angle))}
+   }
+   else{
+     v.hp=Math.max(0,v.hp-h.damage);v.dir=h.angle*4/Math.PI;v.weapon=e.weap;v.cold=e.cold;v.lastHit=clock;
+     hitAt=clock;hitDir=v.dir;lastWeapon=e.weap;lastColdHit=e.cold;
+     if(h.damage){
+       hits++;streak=clock+1;
+       if(e.weap===1&&!h.crit)BillyFire.damage(v,clock,v.dir);
+       else numbers.push({t:clock,d:v.dir,w:e.weap,x:v.x+(hits%3-1)*19,
+         y:v.y-(v.lift||0)-(v.form==='heavy'?158:124),amt:h.damage,crit:h.crit})
      }
+   }
+   EtherImpact.apply(v,h);
+   if(dead||h.stun)cancel(v);
+   else if(v.jade&&h.kind==='guard')EtherPulse.absorb(v);
+   else if(!player&&v.resolve.relief?.shield&&h.kind==='guard'&&e.weap!==1)shove(v);
+   if(h.jadeBreak)pulses.push(EtherPulse.release(v,e.heading,lab?.isolated?null:'jadeBurst/plain'));
+   if(!player&&e.record&&h.damage)EnemyRecords.count(e.record,'hit');
+   const weight=h.kind==='break'?4.3:h.clash||h.riposte?2.7:
+     h.impact>=55&&h.kind!=='local'&&h.kind!=='guard'?1.85:0;
+   if(weight&&(!shake||clock-shake.at>.10||weight>shake.weight))
+     shake={at:clock,weight,x:Math.cos(h.angle),y:Math.sin(h.angle)};
+   v.resolve.feedback={...h,time:clock,cold:e.cold}
+ }
+ function flush(){
+   collecting=false;
+   // Guard suspends the normal AI turn. Face the player's final position
+   // after movement and pushes, before testing any hits in this slice.
+   if(!end)for(const v of units)if(v.hp&&v.jade&&v.resolve.guard){
+     const {x,y}=EtherMoves.delta(v,hero);
+     if(x*x+y*y<1e-8)continue; // Keep the last bearing during exact dash overlap.
+     v.aim=v.toward=Math.atan2(y,x);
+     v.facing=dir(x,y);v.offset=0
+   }
+   if(!pending.length)return;
+   const batch=pending;pending=[];
+   // Resolve outgoing and incoming attacks from the same snapshot. Multiple
+   // simultaneous contacts on one victim share one reaction and one stop.
+   const groups=new Map();
+   for(const e of batch){
+     const old=groups.get(e.target);
+     if(!old){groups.set(e.target,e);continue}
+     const a=old.profile,b=e.profile,base=b.impact>a.impact?e:old;
+     const flanked=e.target===hero&&(old.flanked||!PlayerGuard.faces(old)||!PlayerGuard.faces(e));
+     groups.set(e.target,{...base,flanked,profile:{...base.profile,damage:a.damage+b.damage,loss:a.loss+b.loss,stop:Math.max(a.stop,b.stop)}})
+   }
+   // Read armor after both pose clocks advance to this contact, before
+   // register() can invalidate either participant's attack.
+   const outcomes=Array.from(groups.values(),e=>[e,EtherImpact.decide(e,e.target===hero?life:e.target.hp)]);
+   for(const [e,h] of outcomes){
+     if(h.kind==='guard'&&hero.act==='attack')h.at=PlayerGuard.touch(h.at);
+     register(e,h);
+     // Only a physical strike transmits the reversal. A detached
+     // travelling wave cannot stagger a distant or dead caster.
+     if(h.clash&&e.attacker?.hp){
+       const v=e.attacker;
+       if(v.move==='ram'&&v.hp&&!v.resolve.stun){
+         // The same rush travels along the defender's facing. It cannot
+         // steer toward a target or make a second hit on the defender.
+         v.reflected=true;v.facing=hero.d;v.angle=v.facing*Math.PI/4;v.aim=v.angle;
+         v.time=v.spec.start;v.travel=0;v.stopped=false;v.hit=false;
+         v.locked=true;v.state=v.act='attack';v.target=null;
+         v.resolve.stop=Math.max(v.resolve.stop,h.stop);
+         continue
+       }
+       const reply=PlayerGuard.stagger(v,h);
+       EtherImpact.apply(v,reply);cancel(v);
+       if(reply.kind==='break')sound('shatter',v.x,1,.63)
+     }
+   }
+   for(const e of batch)if(e.attacker?.resolve){
+     const h=e.target.resolve.last;
+     if(e.attacker===hero?life:e.attacker.hp)e.attacker.resolve.stop=Math.max(e.attacker.resolve.stop,h.stop)
+   }
+   const best=outcomes.reduce((a,b)=>a[1].stop>=b[1].stop?a:b);
+   const [e,h]=best;
+   if(!h.jadeBreak)contactSound(e,h);
+   if(!life){finish(-1);return}
+   if(!units.some(v=>v.hp)&&nextWave<0){
+     if(yard())finish(1);
+     else if(repeatHeavy())nextWave=1;
+     else if(wave===1)nextWave=1.05;
+     else finish(1)
    }
  }
  function travel(v,x,y){
-   v.x=cap(v.x+x,48,1212);v.y=cap(v.y+.78*y,heavy()?166:132,494)
+   v.x+=x;v.y+=depth*y
  }
  function separate(){
    if(units.length!==2||!units[0].hp||!units[1].hp)return;
    const [a,b]=units,x=b.x-a.x,y=(b.y-a.y)/.78,r=Math.hypot(x,y);
    if(r>=81)return;
-   const k=a.act==='attack'?0:b.act==='attack'?1:.5;
+   if(a.spec&&b.spec)return;
+   let k=a.spec?0:b.spec?1:.5;
    const dx=(81-r)*(r?x/r:0),dy=(81-r)*(r?y/r:1);
-   travel(a,-dx*k,-dy*k);travel(b,dx*(1-k),dy*(1-k))
+   const canA=EtherTactics.inside({x:a.x-dx,y:a.y-depth*dy},team.bounds);
+   const canB=EtherTactics.inside({x:b.x+dx,y:b.y+depth*dy},team.bounds);
+   if(!canA)k=0;
+   if(!canB)k=1;
+   if(canA&&!a.spec)travel(a,-dx*k,-dy*k);
+   if(canB&&!b.spec)travel(b,dx*(1-k),dy*(1-k))
  }
- // Displace the player with the existing world collision rules on every
- // tick. A cubic ease-out keeps the impulse independent of render FPS.
- function advancePush(dt){
-   if(!push)return;
-   const p=push,remaining=1-p.time/p.duration;
-   p.time=Math.min(p.duration,p.time+dt);
-   const distance=p.travel*(remaining**3-(1-p.time/p.duration)**3);
-   hero.x+=p.nx*distance;hero.y+=p.ny*distance*.78;bound(hero);
-   if(p.time>=p.duration)push=null
+ function shove(v){
+   const r=v.resolve,q=r.relief,t=EtherImpact.relief;
+   if(hero.act==='dash'||hero.resolve.stun||hero.resolve.push)return;
+   const d=dist(v,hero);
+   if(!d||d>126)return;
+   q.shield=false;q.follow=t.follow;
+   r.guard=t.release;
+   const {x,y}=EtherMoves.delta(v,hero);
+   const push=(x,y,travel)=>({x,y,travel,brace:true,shove:true,time:0,duration:t.release});
+   // Contact only moves the two roots. No damage, stun or attack cancel.
+   hero.resolve.push=push(x/d,y/d,t.push);
+   r.push=push(-x/d,-y/d,t.step);
+   sound('pushHeavy',v.x)
  }
- function hurtPlayer(s,angle,damage,knock,duration=0){
-   if(s.hit||end||hero.act==='dash')return;
-   s.hit=true;life=Math.max(0,life-damage);hurt=clock;
-   const nx=Math.cos(angle),ny=Math.sin(angle);
-   hurtDir=dir(nx,ny);
-   if(duration)push={nx,ny,travel:knock,time:0,duration};
-   else{hero.x+=nx*knock;hero.y+=ny*knock*.78;bound(hero)}
-   if(!life)finish(-1)
+ // Swept movement against every solid circle, not just correction after
+ // penetration. Truncate a blocked push instead of carrying it forward.
+ function displace(v,dt){
+   const r=v.resolve,p=r.push;if(!p)return;
+   if(p.shove&&v.act==='dash'){r.push=null;return}
+   const old=p.time/p.duration;
+   p.time=Math.min(p.time+dt,p.duration);
+   // A parried weapon moves before the planted body. Accelerate for
+   // one beat then catch the slide, with the same sweep at every FPS.
+   const u=p.time/p.duration;
+   const want=p.travel*(p.brace?ease(u)-ease(old):(1-old)**3-(1-u)**3);
+   const player=v===hero,stride=allowed(v,p,want);
+   const dx=stride*p.x,dy=stride*p.y*depth;
+   v.x+=dx;v.y+=dy;
+   if(player){team.prev.x+=dx;team.prev.y+=dy}
+   if(stride<want||p.time>=p.duration-1e-8)r.push=null
+ }
+ function allowed(v,p,want){
+   let stride=want;
+   function limit(q,radius){
+     const b=EtherMoves.delta(v,q),along=b.x*p.x+b.y*p.y,side=b.y*p.x-b.x*p.y;
+     if(along>0&&Math.abs(side)<radius)
+       stride=Math.min(stride,Math.max(0,along-Math.sqrt(radius*radius-side*side)))
+   }
+   const player=v===hero;
+   for(const u of units)if(u!==v&&u.hp&&!u.lift&&!overlap.has(u.slot))
+     limit(u,player?(u.form==='heavy'?66:55):81);
+   if(!player&&hero.act!=='dash'&&!overlap.has(v.slot))limit(hero,v.form==='heavy'?66:55);
+   if(Quarry.solids.length&&want>0)stride=Quarry.trace(v,Math.atan2(p.y,p.x),stride,player?19:v.form==='heavy'?35:26).length;
+   return Math.min(stride,EtherTactics.edge(v,p.x,p.y,team.bounds))
+ }
+ function clocks(v,dt){
+   const r=v.resolve,player=v===hero;
+   const frozen=!!r.stop;
+   v.blockFrame=frozen||!!r.stun||!!r.guard;
+   if(!frozen){
+     if(v.fall)v.fallTime+=dt;
+     displace(v,dt);
+     if(!player&&v.blockFrame){
+       v.wait=Math.max(0,v.wait-dt);
+       for(const id in v.cd)v.cd[id]=Math.max(0,v.cd[id]-dt);
+       v.since+=dt
+     }
+   }
+   EtherImpact.tick(r,dt);
+   if(player)return;
+   if(v.jade&&!frozen)EtherPulse.tick(v,dt);
+   if(!r.guard&&!r.stun&&(v.state==='guard'||v.state==='hit')){
+     v.state='observe';v.ready=false;v.think=v.plan=0
+   }
+   if(!frozen&&EtherImpact.defend(v)){
+     EtherTactics.release(v,team);v.state='guard';v.act='idle';v.blockFrame=true
+   }
+ }
+ function slice(){
+   if(!active()||end)return Infinity;
+   let step=Infinity;
+   // Stop at the edited sword contact so a slow display frame never
+   // advances the weapon beyond the point where the impact freezes it.
+   if(hero.act==='attack'&&hero.attack&&!hero.resolve.stop){
+     const next=hero.attack.contacts.find(([t])=>t>hero.frame);
+     if(next){
+       const config=StudioMotion.strikeConfig(hero.attack,hero);
+       const frame=hero.editFrame??StudioMotion.project(config,hero.frame);
+       const dt=(StudioMotion.project(config,next[0])-frame)/(60*(hero.riposte?.rate||1));
+       if(dt>1e-8)step=Math.min(step,dt)
+     }
+   }
+   function clip(r){step=Math.min(step,r.stop||r.stun||r.guard||Infinity)}
+   clip(hero.resolve);
+   for(const v of units)if(v.hp){
+     clip(v.resolve);
+     if(v.move==='gravity'||v.move==='ram'){
+       for(const key of [v.spec.lock,v.spec.start,v.spec.end])if(key-v.time>1e-8)step=Math.min(step,key-v.time)
+     }
+     if(v.move==='cleave'&&v.spec.end-v.time>1e-8)step=Math.min(step,v.spec.end-v.time);
+     // Split at contact and at the parry boundary. A slow frame that
+     // crosses both must not turn a well timed input into a late block.
+     if(v.spec&&PlayerGuard.held()&&v.spec.start-v.time>1e-8)
+       step=Math.min(step,v.spec.start-v.time)
+   }
+   const rush=hero.riposte;
+   if(rush?.phase==='rush')step=Math.min(step,rush.duration-rush.time);
+   if(hero.guard.brace>1e-8)step=Math.min(step,hero.guard.brace);
+   const remaining=hero.guard.window;
+   if(remaining>1e-8)step=Math.min(step,remaining);
+   return step
+ }
+ function buffer(evade){
+   if(!active()||mode||paused||end)return false;
+   const r=hero.resolve;
+   if(!r.stop&&!r.stun)return false;
+   if(evade){
+     if(!r.stop||!r.stun){
+       if(r.stun<=EtherImpact.buffer+1e-8&&!r.buffer?.evade&&hero.dashCooldown<=r.stop+r.stun+1e-8)
+         r.buffer={evade:true,d:directionPad()??pointerFacing(hero)}
+     }
+   }else if(!r.stun&&!r.buffer)r.buffer={evade:false};
+   return true
+ }
+ function resume(){
+   const r=hero.resolve;
+   if(!r.buffer||r.stop||r.stun||end)return;
+   const cmd=r.buffer;r.buffer=null;
+   if(cmd.evade){
+     if(hero.dashCooldown>0||hero.act==='dash')return;
+     if(hero.act==='attack'){hero.evade=cmd.d;hero.queue=false}
+     else beginDash(cmd.d)
+   }else tryAttack()
+ }
+ function hurtPlayer(s,angle,p,attacker){
+   if(s.hit||end)return;
+   if(hero.act==='dash'||prior?.dash){
+     if(!s.evaded&&(!evadeMark||clock-evadeMark.at>.20)){
+       evadeMark={at:clock,x:hero.x,y:hero.y-58};
+       sound('glint')
+     }
+     s.evaded=true;return
+   }
+   s.hit=true;
+   const at={x:hero.x-18*Math.cos(angle),y:hero.y-(p.down?91:57)-Math.sin(angle)*10};
+   collect(hero,attacker,p,angle,at,-1,false,attacker||units[s.owner],s.record)
+ }
+ function tickPulses(dt){
+   for(const s of pulses){
+     const prev=s.age;s.age+=dt;
+     if(prev>=EtherPulse.duration)continue;
+     for(const v of units){
+       if(!EtherPulse.touch(s,prev,v))continue;
+       s.hits.add(v.slot);
+       const at={x:v.x-18*Math.cos(s.angle),y:v.y-59-10*Math.sin(s.angle)};
+       // Detached blast: credit the hit without freezing the player or
+       // the source a second time, even when the source is already dead.
+       collect(v,null,EtherPulse.spec,s.angle,at,0,false,units[s.owner],s.record)
+     }
+   }
+   if(pulses.length&&pulses[0].age>=EtherPulse.life)pulses=pulses.filter(s=>s.age<EtherPulse.life)
  }
  function tickGround(dt){
    for(const s of slams){
      const prev=s.age;s.age+=dt;
-     if(!end&&nextWave<0){
-       const hit=HammerField.secondary(s,hero,prev);
+     if(!end){
+       // Secondary sounds originate on the travelling front, even on
+       // a miss. They share the visual start times and pause with it.
+       if(s.variant==='wave'&&prev<HammerField.ring.delay&&s.age>=HammerField.ring.delay)
+         sound('wave',s.x,s.radial?.9:1);
+       for(const p of s.line)if(prev<p.start&&s.age>=p.start)
+         sound('spike',p.x,.9+.085*p.index,p.index?.67:1);
+       const hit=HammerField.secondary(s,hero,prev,prior||hero);
        if(hit){
          // A dash through a travelling front clears it for this player.
-         if(hero.act==='dash')s.hit=true;
-         else hurtPlayer(s,hit.angle,hit.damage,hit.knock,hit.duration)
+         hurtPlayer(s,hit.angle,EtherImpact.hazards[s.variant],null);
+         if(s.evaded)s.hit=true
        }
      }
    }
    if(slams.some(s=>s.age>=s.life))slams=slams.filter(s=>s.age<s.life)
  }
- function advance(v,dt){
-   const a=hero,dx=a.x-v.x,dy=(a.y-v.y)/.78,dist=Math.hypot(dx,dy)||1;
-   v.wait=Math.max(0,v.wait-dt);
-   if(v.form!=='heavy'&&clock-v.lastHit<.32)return;
-   if(v.act!=='attack'){
-     v.facing=dir(dx,dy);
-     if(dist>89){
-       // The second attacker circles toward the open flank as it closes.
-       const partner=units[1-v.slot];
-       const arc=partner?.hp&&dist>97?(v.slot===1?-.37:.15)*(a.x<v.x?1:-1):0;
-       const stride=Math.min(dist-85,dt*(dist>240?149:119));
-       const vx=(dx-dy*arc)/dist,vy=(dy+dx*arc)/dist;
-       travel(v,vx*stride,vy*stride);
-       v.phase=mod(v.phase+stride/61,1);v.act='run'
-     }else if(v.wait===0&&!units.some(u=>u!==v&&u.act==='attack'&&u.phase<.55)){
-       v.act='attack';v.phase=0;v.angle=Math.atan2(dy,dx);
-       v.variant=v.form==='heavy'?HammerField.roll():'plain'
-     }else{v.act='idle';v.phase=0}
-     return
+ function clearMove(v){
+   v.reflected=false;v.stones=null;
+   v.planted=false;v.prevAim=v.prevTravel=null;v.last=v.move||v.last;
+   v.spec=v.move=v.target=null;v.locked=false;v.time=v.phase=v.travel=0;
+   v.variant='plain';v.act='idle';v.lift=0;v.origin=null
+ }
+ function start(v,s,variant){
+   v.reflected=false;v.stones=yard()?new Set():null;
+   v.linkChecked=false;v.sweepResult=null;v.spec=s;v.move=s.id;v.act=v.state='attack';v.phase=v.time=v.travel=0;
+   v.hit=v.evaded=v.missed=v.stopped=false;v.locked=s.lock===0;v.plan=v.patience=v.since=0;v.cd[s.id]=s.cd;
+   // Aim only inside the existing facing cone. A circling player can get
+   // behind the sweep during its wind-up. Never flip the strike hand.
+   v.angle=s.arc?v.aim:v.toward;
+   v.facing=dir(Math.cos(v.angle),Math.sin(v.angle));
+   if(s.ground)v.angle=v.facing*Math.PI/4;
+   v.aim=v.angle;v.target={x:hero.x,y:hero.y};
+   // Choose once at commitment. Fixed playback supplies an explicit variant.
+   v.variant=s.jump?(variant??(Math.random()<s.waveChance?'wave':'plain')):
+     s.id==='hammer'?(variant||HammerField.roll()):'plain';
+   if(s.id==='ram')sound('roar',v.x,1.15,.74);
+   if(s.id==='gravity')sound('wave',v.x,1.18,.54);
+   v.record=lab?.isolated?null:s.id+'/'+v.variant;
+   EnemyRecords.count(v.record,'start');
+   if(s.id==='hammer')v.lastVariant=v.variant;
+   if(s.jump)v.origin={x:v.x,y:v.y};
+   v.regroup=v.bait=0;team.review=0
+ }
+ // Predict the same stopping point for floor warnings and for the
+ // actual step. If an obstacle moves away the preview moves with it.
+ function freeStep(v,want){
+   const s=v.spec;
+   const c=Math.cos(v.angle),b=Math.sin(v.angle);
+   let step=want;
+   function stopAt(other,radius){
+     const {x,y}=EtherMoves.delta(v,other),along=x*c+y*b,across=x*b-y*c;
+     if(along>0&&Math.abs(across)<radius)
+       step=Math.min(step,Math.max(0,along-Math.sqrt(radius*radius-across*across)))
    }
-   // Each wind-up fixes its own direction so the player can sidestep.
-   const prev=v.phase,ca=Math.cos(v.angle),sa=Math.sin(v.angle);
-   const big=heavy(),contact=Rival.hammer.contact(big),whoosh=big?.533:.515;
-   v.phase=cap(prev+dt/Rival.hammer.seconds(big));
-   const lunge=t=>big?15*ease((t-.486)/.096):23*ease((t-.445)/.139);
-   if(prev<whoosh&&v.phase>=whoosh)sound('swing');
-   const reach=dx*ca+dy*sa;
-   const shift=Math.min(Math.max(0,reach-(heavy()?77:62)),lunge(v.phase)-lunge(prev));
-   if(shift>0)travel(v,ca*shift,sa*shift);
-   if(prev<contact&&v.phase>=contact){
-     const distance=Rival.hammer.reach(big),d=v.facing;
-     // Two planted fists share one strike at their midpoint.
-     const lateral=big?0:(d>=3&&d<=5?-7:7);
-     const x=v.x+vx(d)*distance-vy(d)*lateral;
-     const y=v.y+.78*vy(d)*distance;
-     const slam=HammerField.make(x,y,d,big,v.variant);
-     slams.push(slam);sound('crush');
-     if(reach>shift&&Math.hypot(a.x-x,(a.y-y)/.78)<slam.radius)
-       hurtPlayer(slam,v.angle,slam.damage,big?23:13)
+   if(!prior?.dash&&hero.act!=='dash')stopAt(hero,s.ground?Rival.hammer.reach(v.form==='heavy'):v.form==='heavy'?66:55);
+   if(Quarry.solids.length)step=Quarry.trace(v,v.angle,step,v.form==='heavy'?35:26).length;
+   for(const mate of units)if(mate!==v&&mate.hp)stopAt(mate,81);
+   return Math.min(step,EtherTactics.edge(v,c,b,team.bounds))
+ }
+ // Project the remaining movement using the same collision stops as stepRoot.
+ // Re-evaluate if a body moves out of a locked lane before contact.
+ function projectedStep(v,t){
+   if(v.stopped||!v.spec.drive)return 0;
+   return freeStep(v,Math.max(0,EtherMoves.drive(v.spec,t)-v.travel))
+ }
+ function forecast(v){
+   const p=EtherMoves.landing(v),s=v.spec;
+   if(v.stopped||s.jump||v.time>=s.start)return p;
+   return point(p,v.angle,projectedStep(v,s.end))
+ }
+ function stepRoot(v,prev){
+   const s=v.spec;
+   if(v.stopped||!s.drive)return;
+   const want=EtherMoves.drive(s,v.time)-EtherMoves.drive(s,prev);
+   if(want<=0)return;
+   // Stop on collision. Never carry the player, follow an evasion or
+   // catch up on rejected displacement after an obstruction disappears.
+   const c=Math.cos(v.angle),b=Math.sin(v.angle);
+   const step=freeStep(v,want);
+   if(step<want)v.stopped=true;
+   travel(v,c*step,b*step);v.travel+=step
+ }
+ // Resolve crashes through the same hit queue as swords and fists.
+ // The wall cannot damage the player or activate a stored parry.
+ function crash(v,other,wall){
+   const hurt=(target,angle,damage,loss,stun,knock)=>{
+     const profile={name:wall?'撞击障碍':'以骸碰撞',crash:true,damage,loss,stun,knock,impact:87,stop:.09,cue:'crush'};
+     collect(target,null,profile,angle,{x:target.x,y:target.y-61},0,false,v)
+   };
+   if(other){
+     const big=other.form==='heavy';
+     hurt(other,v.angle,v.reflected?10:7,big?88:76,.62,big?14:42)
    }
-   if(v.phase>=1){v.act='idle';v.wait=.66;v.phase=0;v.variant='plain'}
+   hurt(v,v.angle+Math.PI,wall?3:4,wall?36:76,wall?1.2:.68,22);
+   sound('landing',v.x,1.23,.58)
+ }
+ function charge(v,prev,dt,oldPlayer){
+   const s=v.spec;
+   if(v.time<s.start||prev>=s.end||v.stopped)return;
+   const want=EtherMoves.drive(s,v.time)-v.travel;
+   const a=v.angle,c=Math.cos(a),b=Math.sin(a);
+   const path=Quarry.trace(v,a,want);
+   let hit=path.blocked?(path.stone?'wall':'edge'):null,step=path.length;
+   for(const mate of units)if(mate!==v&&mate.hp&&!mate.lift){
+     const len=Quarry.entry(v,mate,c,b,81);
+     if(len<=step){hit=mate;step=len}
+   }
+   // Test relative motion on this slice. A dodge that crossed the path
+   // can safely finish inside it. A reflected rush never hits its owner.
+   if(!v.reflected&&!v.evaded){
+     const u=cap((s.start-prev)/dt),start={x:mix(oldPlayer.x,hero.x,u),y:mix(oldPlayer.y,hero.y,u)};
+     const m=EtherMoves.delta(start,hero),dx=want*c-m.x,dy=want*b-m.y;
+     const length=Math.hypot(dx,dy);
+     const arrival=dist(v,start)<=s.radius?0:length?Quarry.entry(v,start,dx/length,dy/length,s.radius)/length:Infinity;
+     if(arrival<=1&&arrival*want<=step){
+       if(hero.act==='dash'||oldPlayer.dash){
+         hurtPlayer(v,a,s,v);overlap.add(v.slot);settleDelay=.08
+       }else{hit=hero;step=arrival*want}
+     }
+   }
+   travel(v,c*step,b*step);v.travel+=step;
+   if(!hit)return;
+   v.stopped=true;v.time=s.end;
+   if(hit==='edge')return;
+   if(hit===hero)hurtPlayer(v,a,s,v);
+   else{
+     if(path.stone&&hit==='wall')Quarry.damage(path.stone,6,a);
+     crash(v,hit==='wall'?null:hit,hit==='wall')
+   }
+ }
+ function attract(center,radius,travel,burst){
+   if(travel<=0||end)return;
+   for(const q of burst?units:[hero,...units]){
+     const player=q===hero;
+     if(q===center||(!player&&(!q.hp||q.lift||q.slot===center.owner))||
+        (player&&(q.act==='dash'||prior?.dash))||q.resolve.stop&&!burst)continue;
+     const d=dist(q,center);
+     if(d>radius||d<1)continue;
+     const delta=EtherMoves.delta(q,center),dir={x:delta.x/d,y:delta.y/d};
+     const mass=player?(q.guard.active?.46:.78):q.form==='heavy'?.60:1;
+     const step=allowed(q,dir,Math.min(Math.max(0,d-(player?55:81)),travel*mass));
+     q.x+=dir.x*step;q.y+=depth*dir.y*step
+   }
+ }
+ function vortex(v,prev){
+   const s=v.spec,t=v.time;
+   if(prev<s.pullStart&&t>=s.pullStart)sound('surge',v.x,.73,.58);
+   const span=s.pullEnd-s.pullStart;
+   // Integrate the force envelope so a large display frame cannot
+   // apply a full extra tick of suction after the shoulders release.
+   const pull=x=>{const u=cap((x-s.pullStart)/span);return 194*span*(.5*u+.5*u*u)};
+   attract(v,s.pull,pull(t)-pull(prev),false);
+   if(prev<s.start&&t>=s.start){
+     const slam=HammerField.make(v.x,v.y,v.facing,false,'plain');
+     slam.owner=v.slot;slam.record=v.record;slam.radius=s.radius;
+     slams.push(slam);sound('landing',v.x,.88);
+     Quarry.smash(v,s.radius,6);
+     if(dist(hero,v)<=s.radius){
+       const d=EtherMoves.delta(v,hero);
+       hurtPlayer(v,Math.atan2(d.y,d.x),s,v)
+     }
+   }
+ }
+ function advance(v,dt,oldPlayer){
+   const s=v.spec,prev=v.time,oldRoot={x:v.x,y:v.y};
+   v.time=Math.min(s.total,prev+dt);
+   if(s.jump)EtherLeap.step(v,prev,hero,oldPlayer,team.bounds);
+   else if(!v.locked){
+     const allowed=Math.max(0,Math.min(s.lock,v.time)-prev);
+     if(!s.ground){
+       const budget=(s.arc?.42:.72)*allowed;
+       const aim=Math.atan2((hero.y-v.y)/depth,hero.x-v.x);
+       const angle=v.angle+cap(wrap(aim-v.angle),-budget,budget);
+       if(EtherTactics.clearLane(v,s,angle,units[1-v.slot],team.bounds))v.angle=angle;
+       v.aim=v.angle
+     }
+     v.locked=v.time>=s.lock-1e-9
+   }
+   if(v.form==='heavy'&&!s.followOnly&&prev<s.launch&&v.time>=s.launch)sound('roar',v.x,s.jump?1.11:.88,s.arc?.85:1);
+   if(prev<s.cue&&v.time>=s.cue)sound(s.sfx,v.x,s.id==='chase'?1.13:s.id==='hammer'?.8:1);
+   const special=s.id==='ram'||s.id==='gravity';
+   if(!special)stepRoot(v,prev);
+   if(s.id==='ram')charge(v,prev,dt,oldPlayer);
+   else if(s.id==='gravity')vortex(v,prev);
+   else if(s.ground&&prev<s.start&&v.time>=s.start){
+     const {x,y}=EtherMoves.landing(v),big=v.form==='heavy';
+     const slam=HammerField.make(x,y,v.facing,big,v.variant,!!s.jump&&v.variant==='wave');
+     Quarry.smash(slam,slam.radius,big?6:4);
+     slam.damage=s.damage;if(s.jump)slam.radius=s.radius;
+     slam.owner=v.slot;slam.record=v.record;slams.push(slam);sound('landing',x,big?1:1.29,big?1:.8);
+     const f=cap((s.start-prev)/dt);
+     const p={x:mix(oldPlayer.x,hero.x,f),y:mix(oldPlayer.y,hero.y,f)};
+     const front=(p.x-v.x)*vx(v.facing)+(p.y-v.y)/depth*vy(v.facing);
+     if(front>0&&dist(p,slam)<slam.radius&&!Quarry.obstructed(v,p)){
+       const away=s.jump&&dist(p,slam)>12?Math.atan2((p.y-slam.y)/depth,p.x-slam.x):v.angle;
+       hurtPlayer(slam,away,s,v)
+     }
+     v.hit=slam.hit
+   }else if(!s.ground&&!Quarry.obstructed(v,hero)&&EtherMoves.contact(v,prev,dt,oldRoot,hero,oldPlayer)){
+     const outward=Math.atan2((hero.y-v.y)/depth,hero.x-v.x);
+     const angle=s.arc?outward+(v.facing>=3&&v.facing<=5?s.skew:-s.skew):v.angle;
+     hurtPlayer(v,angle,s,v)
+   }
+   v.phase=EtherMoves.phase(s,v.time);
+   if(yard()&&!s.ground&&!special)Quarry.iron(v,prev,dt,oldRoot);
+   if(prev<s.end&&v.time>=s.end){
+     v.state='recover';team.quiet=Math.max(team.quiet,EtherMoves.gap-(v.time-s.end))
+   }
+   if(v.time>=s.total-1e-9){
+     v.regroup=.46;v.missed=!v.hit;v.wait=EtherMoves.profiles[v.form].interval;
+     clearMove(v);v.state='observe';v.think=v.plan=0
+   }
+ }
+ // A dash has no solid body. Keep only bodies still intersecting the
+ // landing point exempt until the player walks clear. An idle landing
+ // separates over several ticks rather than snapping to one side.
+ function passBody(a,v,r,limit){
+   if(r>=limit)overlap.delete(v.slot);
+   if(a.act==='dash'||v.lift>0){
+     if(r<limit){overlap.add(v.slot);settleDelay=.08}
+     return true
+   }
+   return overlap.has(v.slot)
+ }
+ function settle(dt){
+   if(!overlap.size||hero.act==='dash'||end)return;
+   const all=targets(),limit=heavy()?66:55;
+   for(const slot of overlap){
+     const v=all.find(u=>u.slot===slot);
+     if(v?.lift>0)return;
+     if(!v||dist(v,hero)>=limit)overlap.delete(slot)
+   }
+   if(!overlap.size||hero.resolve?.push||hero.act!=='idle')return;
+   if(settleDelay>0){settleDelay-=dt;return}
+   // Pick a short free exit, favouring the dash heading on a tie. Never
+   // take control while the player is already walking out or attacking.
+   let best=Infinity,direction=0,room=0;
+   for(let i=0;i<8;i++){
+     const d=hero.travel+i,c=vx(d),b=vy(d);
+     let exit=0;
+     for(const v of all){
+       const {x,y}=EtherMoves.delta(hero,v),side=x*b-y*c;
+       if(Math.abs(side)>=limit)continue;
+       const far=x*c+y*b+Math.sqrt(limit*limit-side*side);
+       if(overlap.has(v.slot))exit=Math.max(exit,far);
+       else if(far>0&&x*c+y*b-Math.sqrt(limit*limit-side*side)<dt*225)exit=Infinity
+     }
+     if(Quarry.solids.length&&Quarry.trace(hero,d*Math.PI/4,exit).stone)continue;
+     const cost=exit+12*(1-vx(i));
+     if(cost<best){best=cost;direction=d;room=exit}
+   }
+   if(!Number.isFinite(best))return;
+   const shift=Math.min(dt*225,room+1e-6);
+   hero.x+=vx(direction)*shift;hero.y+=vy(direction)*shift*depth;
+ }
+ function beforeStep(){
+   if(active()){
+     collecting=true;resume();prior={x:hero.x,y:hero.y,dash:hero.act==='dash'}
+   }
+ }
+ // Resolve the last sweep sample, trades, guard and break first. Roll
+ // exactly once at the transition. No timers survive cancellation.
+ function linkSweep(v){
+   if(v.move!=='cleave'||v.state!=='recover'||v.linkChecked)return;
+   v.linkChecked=true;
+   const s=EtherMoves.moves.backhand,t=EtherImpact.relief;
+   const outcome=v.sweepResult;
+   if(outcome==='break'||v.evaded||v.resolve.stun||!life||!v.hp)return;
+   // At the hip turn only, allow one adjacent octant to account for
+   // sweep knockback. Once raised, the return cannot chase a sidestep.
+   const d=EtherMoves.delta(v,hero),bearing=v.facing*Math.PI/4;
+   const side=wrap(Math.atan2(d.y,d.x)-bearing);
+   const angle=bearing+(Math.abs(side)>.58?Math.sign(side)*Math.PI/4:0);
+   if(Math.abs(side)>s.cone||dist(v,hero)>s.max||
+     !EtherTactics.clearLane(v,s,angle,null,team.bounds))return;
+   const chance=!outcome?t.chainMiss:outcome==='guard'?t.chainGuard:
+     t.chainHit+t.chainBonus*v.resolve.relief.heat;
+   if(Math.random()>=chance)return;
+   v.prevTravel=v.travel;v.prevAim=EtherMoves.motion(v).aimOffset;
+   v.planted=false;v.last=v.move;v.purpose='chain';v.toward=angle;
+   start(v,s,'plain')
  }
  function tick(dt){
+   collecting=true;
+   try{simulate(dt)}finally{flush()}
+   if(!end&&(heavy()||yard()))for(const v of units)if(v.form==='heavy'){
+     if(!lab?.isolated)linkSweep(v);
+     EtherImpact.trackPlates(v)
+   }
+ }
+ function simulate(dt){
+   if(dt<=0)return;
+   settle(dt);
+   if(yard())Quarry.tick(dt,attract);
    if(!active())return;
-   const winding=units.some(v=>v.act==='attack'&&v.phase<(heavy()?.765:.68))
+   const oldPlayer=prior||{x:hero.x,y:hero.y};
+   const winding=units.some(v=>v.spec?.ground&&v.time<v.spec.end+(v.form==='heavy'?.38:.08))
      ||slams.some(s=>s.variant!=='plain'&&s.age<.69);
    framing=cap(framing+dt*(winding?2.58:-2.6));
-   tickGround(dt);advancePush(dt);
+   clocks(hero,dt);
+   // Advance existing fronts before this slice can emit another one.
+   tickPulses(dt);
+   for(const v of units)if(v.hp)clocks(v,dt);
+   tickGround(dt);
    for(const v of units){
      if(!v.hp){v.deadTime+=dt;v.phase=cap(v.deadTime/.68)}
-     else if(end&&v.act==='attack'){
-       v.phase=cap(v.phase+dt/Rival.hammer.seconds(heavy()));
-       if(v.phase>=1){v.act='idle';v.phase=0}
-     }
    }
    if(end){
      elapsed+=dt;
@@ -224,7 +744,7 @@ const Duel=(()=>{
        if(repeatHeavy()){
          // Refresh resources without teleporting the player or resetting
          // their weapon, facing, or held movement keys between targets.
-         life=max;hurt=-1;push=null;slams=[];
+         life=max;hurt=-1;slams=[];
          hero.stamina=hero.afterCost=pace.max;
          hero.tired=hero.cooldown=0
        }
@@ -232,8 +752,16 @@ const Duel=(()=>{
      }
      return
    }
-   for(const v of units)if(v.hp&&!end)advance(v,dt);
-   separate();sync()
+   if(!lab?.isolated)EtherTactics.update(team,units,hero,dt,start);
+   for(const v of units)if(v.hp&&v.spec&&!v.blockFrame&&!end)advance(v,dt,oldPlayer);
+   // Do not mistake a forced knockback for the start of a retreat.
+   team.prev={x:hero.x,y:hero.y};
+   separate();
+   Quarry.constrain(hero);
+   for(const v of units)if(v.hp){
+     Quarry.constrain(v)
+   }
+   sync()
  }
  function sprites(p){
    const list=active()?units:[{x:foe[0],y:foe[1],lastHit:hitAt,dir:hitDir,weapon:lastWeapon,cold:lastColdHit,act:'idle',deadTime:0}];
@@ -242,28 +770,39 @@ const Duel=(()=>{
      const strength=[13,8,21][w],delay=[.061,.042,.074][w];
      const off=strength*(1-Math.pow(1-cap(age/delay),3))*(1-ease((age-delay)/.24));
      const kick=Math.round((1-cap(age/.103))*Math.cos(age*123)*strength*.17);
-     const braced=v.form==='heavy'&&v.act==='attack';
+     const braced=!!v.spec||!!v.resolve;
      const x=braced?v.x:v.x+(off+kick)*vx(v.dir);
      const y=braced?v.y:v.y+(off+kick)*vy(v.dir)*.78-Math.sin(cap(age/.19)*Math.PI)*(w===2?4:2);
      const pose=v.act!=='idle'?[v.facing,v.act,v.phase]:
-       [dir(p.x-x,(p.y-y)/.78),age<.32?'hit':'idle',age<.32?Math.pow(age/.32,.78):mod(clock*.55+(v.slot||0)*.37,1)];
-     return {x,y,v,pose,variant:v.variant,age,alpha:1-ease((v.deadTime-.45)/.23),flash:cap(1-age/.060)*(braced?.29:w===1?.57:w===2?.76:.68)}
+       [v.facing??dir(p.x-x,(p.y-y)/depth),age<.32?'hit':'idle',age<.32?Math.pow(age/.32,.78):mod(clock*.55+(v.slot||0)*.37,1)];
+     const lift=(v.lift||0)+(v.fall?v.fall*(1-ease((v.hp?v.fallTime:v.deadTime)/.26)):0);
+     const reaction=EtherImpact.pose(v);
+     // Keep the warning on the moving shoulder plates. Use the actual
+     // stagger clock so a hit stop or pause cannot advance the cue.
+     const r=v.resolve;
+     if(reaction&&r?.relief?.cue&&r.stun>0&&r.stun<=.42&&dist(v,hero)<=EtherMoves.profiles.heavy.engage){
+       const span=Math.min(.42,reaction.duration||.42);
+       reaction.gather=ease((1-r.stun/span)/.56)
+     }
+     if(v.hp&&v.resolve?.stun){pose[1]='hit';pose[2]=reaction?.u||0}
+     else if(v.resolve&&pose[1]==='hit'){pose[1]='idle';pose[2]=mod(clock*.55,1)}
+     return {x,y,v,lift,reaction,air:lift/EtherMoves.moves.leap.height,pose,variant:v.variant,motion:EtherMoves.motion(v),age,alpha:1-ease((v.deadTime-.45)/.23),flash:cap(1-age/.068)*(v.resolve?.last?.kind==='break'?.89:v.resolve?.last?.kind==='guard'?.15:v.resolve?.last?.kind==='local'?.23:w===1?.36:.61)}
    })
  }
  function hud(){
    if(!active())return;
-   const scale=meterWidth<580?1.68:meterWidth<790?1.26:1;
-   g.save();g.scale(scale,scale);g.textBaseline='middle';
+   const scale=viewScale*(meterWidth<580?1.68:meterWidth<790?1.26:1);
+   g.save();g.textBaseline='middle';
    const box=(x,y,w,h,r,c)=>{
      if(w<=0)return;
      g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2));g.fill()
    };
    CombatHUD.foeMeter(Duel.result);
    if(end||nextWave>0){
-     const cx=game.width/scale/2;
+     g.translate(game.width*.5,82*scale);g.scale(scale,scale);
      const message=end>0?'战斗胜利':end<0?'重新迎战':repeatHeavy()?'击破 · 即将刷新':'下一波 · 重型以骸';
-     box(cx-72,65,144,34,12,'#101017ef');g.fillStyle='#fff';g.textAlign='center';g.font='600 14px Microsoft YaHei, sans-serif';
-     g.fillText(message,cx,82)
+     box(-72,-17,144,34,12,'#101017ef');g.fillStyle='#fff';g.textAlign='center';g.font='600 14px Microsoft YaHei, sans-serif';
+     g.fillText(message,0,0)
    }
    g.restore()
  }
@@ -279,13 +818,13 @@ const Duel=(()=>{
    const follow=special?ease(special.age/.27)*(1-ease((special.age-.7)/.26)):0;
    for(const v of units){
      if(!v.hp)continue;
-     const reach=Math.max(0,vy(v.facing))*.78*Rival.hammer.reach(heavy());
-     top=Math.min(top,v.y-(heavy()?244-83*follow:199));
+     const reach=Math.max(0,vy(v.facing))*.78*Rival.hammer.reach(v.form==='heavy');
+     top=Math.min(top,v.y-(v.lift||0)-(v.form==='heavy'?244-83*follow:199));
      bottom=Math.max(bottom,v.y+reach+36)
    }
    if(follow){
      const s=special,wave=s.variant==='wave';
-     const extent=HammerField.ring.end*HammerField.ring.depth+26;
+     const extent=HammerField.ring.end*special.waveDepth+26;
      const high=wave?s.y-extent:Math.min(s.y,s.line.at(-1).y)-119;
      const low=wave?s.y+extent:Math.max(s.y,s.line.at(-1).y)+36;
      top=mix(top,Math.min(top,high),follow);
@@ -294,12 +833,21 @@ const Duel=(()=>{
    return {top,bottom}
  }
  function zoom(base){
-   if(!active()||!framing)return base;
-   const box=framingBox(),height=Math.min(530,box.bottom-box.top);
-   return mix(base,Math.min(base,530/height),ease(framing))
+   // A sprite cell occupies 3.4 world units for both fighters. Quantize
+   // the entire camera so weapons, feet and attack guides stay together.
+   const cell=3.4,normal=Math.max(1,Math.round(base*viewScale*cell));
+   if(!active()||!framing)return normal/cell;
+   const box=framingBox(),fit=Math.max(1,Math.floor(game.height*cell/(box.bottom-box.top)));
+   return Math.round(mix(normal,Math.min(normal,fit),ease(framing)))/cell
  }
  function camera(l,top,w,h,p,k){
    if(!active())return [l,top];
+   // Shake is specified in reference screen pixels.
+   k/=viewScale;
+   if(yard()){
+     l=w>=1030?605-w/2:cap(l,75,1135-w);
+     top=h>=665?285-h/2:cap(top,-50,628-h)
+   }
    const box=framingBox();
    const aim=Math.max(box.bottom-h,Math.min(top,box.top));
    top=mix(top,Math.min(aim,p.y-112),ease(framing));
@@ -310,20 +858,39 @@ const Duel=(()=>{
        top+=Math.cos(age*96)*force;l+=Math.sin(age*119)*force*.42
      }
    }
-   return [Math.round(l),Math.round(top)]
+   if(fxOn&&shake&&clock-shake.at<.105){
+     const u=(clock-shake.at)/.105;
+     const n=shake.weight*Math.cos(11*u)*(1-u)**2/k;
+     l+=n*shake.x;top+=n*shake.y
+   }
+   l=Math.round(l);top=Math.round(top);
+   return [l,top]
  }
  function ground(front){
    if(!active())return;
-   for(const s of slams){
-     if(fxOn)GroundSlam.draw(g,s.x,s.y,s.age,s.big,front,Turf.light(s.x,s.y));
-     if(!front)HeavyArt.floor(g,s,fxOn)
+   if(!front&&yard())Quarry.ground(g);
+   if(!front&&!end){
+     EtherRanges.draw(units,slams,pulses);
+     if(fxOn)for(const v of units){
+       if(v.spec?.jump)EtherLeap.takeoff(g,v);
+       if(v.state==='attack'&&v.variant==='wave')HeavyArt.gather(g,v)
+     }
    }
+   if(!front)for(const s of slams){
+     if(fxOn)GroundSlam.draw(g,s.x,s.y,s.age,s.big,false,Turf.light(s.x,s.y));
+     HeavyArt.floor(g,s,fxOn)
+   }
+   if(front&&!end)for(const s of pulses)EtherPulse.wave(g,s,s.age,fxOn)
  }
  function hazards(actors){
    if(!active())return;
+   if(yard())Quarry.actors(actors,units);
+   // Dirt in front of the crater is still behind a nearer fighter.
+   if(fxOn)for(const s of slams)if(s.age<.82)actors.push({x:s.x,y:s.y+2,
+     draw:()=>GroundSlam.draw(g,s.x,s.y,s.age,s.big,true,Turf.light(s.x,s.y))});
    for(const s of slams)for(const p of s.line){
      const t=s.age-p.start;
-     if(t>=0&&t<.41)actors.push({y:p.y-1,draw:()=>{
+     if(t>=0&&t<.41)actors.push({x:p.x,y:p.y-1,draw:()=>{
        const overlap=cap(1-Math.abs(hero.x-p.x)/52)*cap(1-Math.abs(hero.y-p.y)/93);
        HeavyArt.crystal(g,s,p,t,fxOn,1-.45*overlap)
      }})
@@ -342,25 +909,80 @@ const Duel=(()=>{
    }
    return null
  }
- function reaction(p){
-   const age=clock-hurt;
-   if(active()&&age>=0&&age<.15)Hero.voltHit(g,p.x,p.y,hurtDir,age,false)
+ function reaction(){
+   EtherLeap.evade(g,evadeMark);
+   if(!active())return;
+   for(const a of [hero,...units]){
+     const f=a.resolve?.feedback;if(!f)continue;
+     const age=clock-f.time;
+     if(age<0||age>.16)continue;
+     if(f.kind==='guard'){PlayerGuard.sparks(g,f,age);continue}
+     const blue=f.cold||f.kind==='break';
+     const scale=f.kind==='break'?4.3:f.impact<10?1.6:f.impact>50?3.65:2.9;
+     Hero.voltHit(g,f.at.x,f.at.y+11.5*scale,f.angle*4/Math.PI,age,blue,scale)
+   }
+ }
+ function boot(){
+   const params=new URLSearchParams(location.search);
+   if(params.get('etherDebug')==='1')lab=EtherDebug.install({
+     force(id,d=0,distance,variant='plain'){
+       const jade=id==='jade',s=EtherMoves.moves[jade?'jab':id];
+       if(!s)throw Error('Unknown attack '+id);
+       const big=EtherMoves.profiles.heavy.moves.includes(id);
+       if(simulation===null)training=Rival.form;
+       simulation=big?'b':'a';restart(false);
+       lab.isolated=true;hero.d=mod(d+4,8);refreshPose(hero);cursor=null;
+       const p=point(hero,d*Math.PI/4,-(distance??(s.jump?275:id==='chase'?196:id==='ram'?255:id==='gravity'?155:big?95:72)));
+       const v=make(0,p.x,p.y,0);units=[v];v.facing=d;EtherTactics.init(v,team);
+       if(id==='ram'||id==='gravity')v.kind=id;
+       v.toward=v.aim;
+       if(jade){
+         v.jade=EtherPulse.init();v.state='guard';
+         const rear=point(v,d*Math.PI/4,-135);
+         const mate=make(1,rear.x,rear.y,0);
+         mate.facing=d;EtherTactics.init(mate,team);units.push(mate);
+         v.resolve.guard=EtherPulse.guard.hold;v.resolve.guardCD=v.resolve.guard+EtherPulse.guard.cool
+       }else{team.lead=0;start(v,s,variant)}
+       sync();
+       return v
+     },
+     // Keep both sparring partners and the terrain for collision drills.
+     cast(slot){
+       const v=units[slot],s=EtherMoves.moves[v?.kind];
+       if(!yard()||!s||!v.hp||v.spec||v.resolve.stun)return;
+       lab.isolated=true;team.lead=slot;
+       v.toward=Math.atan2((hero.y-v.y)/depth,hero.x-v.x);
+       start(v,s,'plain');
+       return v
+     },
+     bounds(box){team.bounds=box}
+   });
+   const label=document.createElement('label'),select=document.createElement('select');
+   label.id='quarryLineup';label.hidden=true;label.textContent='对手';
+   select.id='quarryPair';select.setAttribute('aria-label','石柱试炼对手');
+   for(const [key,entry] of Object.entries(pairs))select.add(new Option(entry[2],key));
+   select.value=pair;
+   select.onchange=()=>{pair=select.value;restart(false);game.focus({preventScroll:true})};
+   label.append(select);$('etherealTools').after(label);
+   const match=params.get('duel');
+   if(match==='a'||match==='b'||match==='c')$(match==='a'?'etherealDuel':match==='b'?'etherealDuelB':'etherealDuelC').click()
  }
  return {active,control,off,reset,struck,tick,targets,sprites,hud,reaction,camera,zoom,ground,hazards,turfMask,
-   get recoil(){
-     if(!push||!active())return null;
-     const u=push.time/push.duration;
-     const weight=ease(u/.18)*(1-ease((u-.21)/.65));
-     const drop=-.94*weight+.96*ease((u-.46)/.22)*(1-ease((u-.70)/.30));
-     return {x:push.nx,y:push.ny,weight,drop}
-   },
+   boot,beforeStep,passBody,forecast,projectedStep,get debug(){return lab},
+   resistance,buffer,slice,allowed,
+   get stunned(){return active()&&hero.resolve.stun>0&&!end},
+   get stopped(){return active()&&hero.resolve.stop>0&&!end},
+   get stunLeft(){return active()?hero.resolve.stun:0},
+   get recoil(){return active()?EtherImpact.recoil(hero.resolve):null},
    get impacts(){return active()?slams:null},
+   get pulses(){return pulses},
+   get pillars(){return Quarry.pillars},
    get ended(){return active()&&!!end},
    get playerFade(){return active()&&end===-1?1-ease((elapsed-.09)/.33):1},
    get result(){
      const v=primary();
-     return {enabled:!!simulation,simulation,life,hp:v?.hp??(heavy()?60:30),maxLife:max,maxHp:v?.maxHp??(heavy()?60:30),
-       hurtAge:clock-hurt,act:v?.act||'idle',phase:v?.phase||0,end,wave,units}
+     return {enabled:!!simulation,simulation,life,playerResolve:hero.resolve,hp:v?.hp??(heavy()?60:30),maxLife:max,maxHp:v?.maxHp??(heavy()?60:30),
+       hurtAge:clock-hurt,act:v?.act||'idle',phase:v?.phase||0,end,wave,units,lead:team?.lead??-1}
    }
  }
 })();

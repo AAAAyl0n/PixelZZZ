@@ -62,8 +62,6 @@ function fabric(base,light,id){
  case 0xfff8ec:case 0xf0ece8:case 0xdbe1eb:return lit?0xfffeff:0xc7d1de;
  case 0xa6aec2:return lit?0xc7d1de:steel;
  case 0x898ba4:case 0x838398:case 0x70728a:return lit?0x97a9ba:0x58596f;
- case 0x352539:return 0x481c30;
- case 0x5c4548:return lit?0x73515a:0x49343f;
  case 0x171622:return id===7||id===8?(lit?cloth:ink):ink;
  case 0x272635:case 0x333241:case 0x454558:
     if(id===7||id===8)return light>.44?fold:cloth;
@@ -76,7 +74,6 @@ function pixelTone(c,id){
  const r=c>>16,g=(c>>8)&255,b=c&255;
  if(refined&&id!==4&&id!==5)return c;
  if(id===1)return c;
- if(id===2&&r>g+9&&b<75&&g<48&&r<75)return 0x462137;
  if(r>2*g&&g<b*1.4&&r>90){
   return r>233?0xf95546:r>201?0xdc3131:r>168?0xb91f31:r>129?0x91172d:0x65162b;
  }
@@ -113,7 +110,6 @@ function resolve(src,w,h,factor,tag){
      coverage++;
      const rgb=src.color[n],r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
      const priority=(r===255&&g>174&&b<140?3.2:
-       id===2&&r>g+9&&b<75&&g<48&&r<75?.62:
        (id===4||id===5)&&r>146&&g<100?1.86:0);
      const score=priority+(r+g+b)/780-(Math.abs(u-1)+Math.abs(v-1))*.25;
      if(score>best){best=score;index=n}
@@ -211,6 +207,9 @@ export function render(yaw,tilt,mode,scale=1,bones=false,live=null){
    const pitch=live?.pitch||0,cp=Math.cos(pitch),sp=Math.sin(pitch);
    const run=Math.abs(S)*cp,sign=Math.sign(S),count=Math.round(run*8.9);
    for(const [i,[x,y,d]] of muzzles.entries()){
+     // Widen away from the other barrel. Choose the edge by hand and
+     // facing so recoil cannot flip the extra row between frames.
+     const upper=i===(sign>0?1:0);
      for(let l=0;l<count;l++){
        const t=l/run, u=x-sign*l,v=y-Math.round(t*(C*V*cp+U*sp));
        const dep=d-t*(C*U*cp-V*sp)+.32;
@@ -220,8 +219,10 @@ export function render(yaw,tilt,mode,scale=1,bones=false,live=null){
          ids[idx]=i+4;depth[idx]=dep;color[idx]=tone;
        };
        const breech=l===count-1;
-       paint(v,breech?0xe33638:l===0?0x535265:l===1?0xadb9ce:0x78879f);
-       if(l>=count-3||Math.abs(C)>.42)paint(v+1,breech?0x83172c:cloth);
+       const top=v-(upper?1:0);
+       paint(top,breech?0xe33638:l===0?0x535265:l===1?0xadb9ce:0x78879f);
+       paint(top+1,breech?0x83172c:l===0?0x353546:0x505169);
+       if(l>=count-3||Math.abs(C)>.42)paint(top+2,cloth);
      }
    }
  }

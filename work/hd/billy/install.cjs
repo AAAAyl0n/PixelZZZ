@@ -9,15 +9,9 @@ module.exports=function install(html){
  const before=(a,b)=>change(a,b+'\n'+a);
  const after=(a,b)=>change(a,a+'\n'+b);
  const atlas={...require('./art.cjs'),...require('./limbs.cjs')};
- change('<title>Project-PixelZ · 三兵器</title>','<title>Project-PixelZ · 比利双枪 06</title>');
- // A saved flat sprite does not select a rig. The player can opt into the
- // hand-painted body for this session without touching either save file.
- before('const Hero=(()=>{',`const billyLook={flat:false,
-   useFlat(){
-     const painting=window.pixelPainting&&!document.getElementById('pixelStudio')?.classList.contains('animating');
-     return (this.flat||painting)&&this.edited();
-   }
- };`);
+ change('<title>Project-PixelZ · 三兵器</title>','<title>Project-PixelZ · 演武场</title>');
+ // Share the selected body across the arena and both editors for this session.
+ before('const Hero=(()=>{', 'const billyLook={reference:true};');
  before('const Hero=(()=>{',"const isBilly=()=>Parts.front.variant==='billy';\nObject.assign(Parts,"+JSON.stringify(atlas)+");");
  before('const Hero=(()=>{',read('scarf.js'));
  const runtime=path.join(__dirname,'stand-3d');
@@ -28,17 +22,6 @@ module.exports=function install(html){
  before('const pose=opts=>StudioMotion.poseClock(opts,solvePose,','/*'+license+'*/\n'+bundle+'\n'+read('projection.js')+'\n'+read('pose.js'));
  before('for(let {at,id,r,sx,sy,flip,frontArm,napeCut,shape,wrist,pixels,curve} of result.layers){',
    'if(result.stamp)result.stamp(Parts,grid,pix,raised,opts.pickPart);else');
- change('napeCut,shape,wrist,pixels,curve} of result.layers){',
-   `napeCut,shape,wrist,pixels,curve,pistol,arm,capSide} of result.layers){
-  if(arm){
-    pixels=billySleeve(id,at,arm,capSide);
-    if(pixels){sx=sy=1;r=0}
-  }
-  if(pistol){
-    const {blade,j,slide}=pistol;
-    pixels=billySlide(blade,j,blade.behind,slide);
-    if(pixels){at=blade.root;flip=sx=sy=1;r=0}
-  }`);
  change('StudioMotion.poseClock(opts,solvePose,','StudioMotion.poseClock(opts,isBilly()?billyPose:solvePose,');
  after('function volt(g,x,y,p,unit=3.4,front=true){',' if(isBilly())return;');
  change('const aboveGrass=new Set([',"const aboveGrass=new Set(['b_gun','b_sleeve','b_glove','b_shoulder','b_wrap','b_scarf',");
@@ -50,7 +33,7 @@ module.exports=function install(html){
  change("manual();if(paused)return;\n if(hero.act==='attack'||hero.act==='dash')","manual();if(paused)return;\n if(isBilly())return BillyFire.press();\n if(hero.act==='attack'||hero.act==='dash')");
  change('if(attackHeld())launch(a.aim)','if(!isBilly()&&attackHeld())launch(a.aim)');
  change('if(a.queue||attackHeld())launch(a.aim);','if(!isBilly()&&(a.queue||attackHeld()))launch(a.aim);');
- before('Duel.tick(step);dt-=step','if(isBilly())BillyFire.tick(hero,step);');
+ before('Duel.tick(step);dt-=step','if(isBilly()&&!Duel.stopped)BillyFire.tick(hero,step);');
  change('isManato()||isSilverHero()?(isManato()?Hero.manatoRate:Hero.silverRate)(sprint)','isManato()||isSilverHero()||isBilly()?(isSilverHero()?Hero.silverRate:Hero.manatoRate)(sprint)');
  // Billy's stride starts at heel contact; the sword clips start at passing.
  // Retain the leading foot across the dash / sprint splice.
@@ -59,10 +42,8 @@ module.exports=function install(html){
    across>.62&&Math.abs(sx)>.1?`);
  change('a.run=(a.burstClip.leg<0?.5:0)+.37;', 'a.run=(a.burstClip.leg<0?.5:0)+(isBilly()?.057:.37);');
  change('cursor[1]/cam[2]-a.y+46;', 'cursor[1]/cam[2]-a.y+(isBilly()?54:46);');
- after('v.hp=Math.max(0,v.hp-damage);v.dir=d;v.weapon=w;v.cold=cold;v.lastHit=clock;', '   if(isBilly()&&v.hp)return; // Bullets cannot trap a moving or charging opponent in hit-stun.');
  change('of enemies)if(age>=0&&age<.16)','of enemies)if(!isBilly()&&age>=0&&age<.16)');
- change("sound(w===2?'crush':w===1?'glint':'hit')","if(!isBilly())sound(w===2?'crush':w===1?'glint':'hit')");
- before('for(let i=0;i<(double?2:1);i++)numbers.push','if(isBilly())return BillyFire.damage(target,t,d);');
+ before('for(let i=0;i<(double?2:1);i++)numbers.push','if(isBilly()){sound(\'bullet\',target.x,1,1,.023);return BillyFire.damage(target,t,d)}');
  change('function field(p){','function fieldView(p){');
  change('cam=[l,top,zoomK];g.save();g.scale(zoomK,zoomK);','return [l,top,zoomK]\n}\nfunction field(p){\n const [l,top,zoomK]=cam=fieldView(p),W=game.width/zoomK,H=game.height/zoomK,age=clock-hitAt;\n g.save();g.scale(zoomK,zoomK);');
  before('Duel.hazards(actors);','if(isBilly())BillyFire.draw(true,p);');
@@ -72,10 +53,10 @@ module.exports=function install(html){
  change('if(!paused)cueAuto(before,autoTime);\n    p=demo(autoTime)', 'if(isBilly())p=BillyFire.demo(autoTime,paused?0:dt);\n    else {if(!paused)cueAuto(before,autoTime);p=demo(autoTime)}');
  after('function clearInputs(){',' if(hero.guns)hero.guns.queue=0;');
  before('game.oncontextmenu=e=>e.preventDefault();',"game.onpointerleave=()=>{if(isBilly()&&!hero.held)cursor=null};");
- before('</style>','#stage[data-mode="0"] #game.gunner{cursor:none}@media(max-width:375px){#hints .tapHint{display:none}}');
+ before('</style>','#stage[data-mode="0"] #game.gunner{cursor:none}');
  // Keep the original two sword sets intact, including saved painter edits.
  change("const roster=Object.freeze(['manato','silver']);","const roster=Object.freeze(['billy','manato','silver']);");
- change('Object.assign(hero,{d:0,x:605,y:341});refreshPose(hero);','Object.assign(hero,{d:1,x:505,y:146});refreshPose(hero);');
+ change('Object.assign(hero,{d:0,x:605,y:341});refreshPose(hero);','Object.assign(hero,isBilly()?{d:1,x:505,y:146}:{d:0,x:605,y:341});refreshPose(hero);');
  change('const p=!reset&&mainFrame||point(605,341,0);','const p=!reset&&mainFrame||(isBilly()&&!Duel.active()?point(505,146,1):point(605,341,0));');
  after("const silver=choice===true||choice==='silver',manato=choice==='manato';","   const billy=choice==='billy';");
  change('if(!isSilverHero()&&!isManato())previousWeapon=weapon;','if(!isSilverHero()&&!isManato()&&!isBilly())previousWeapon=weapon;');
@@ -100,19 +81,18 @@ module.exports=function install(html){
          if(!tag){tag=document.createElement('span');tag.className='rigLabel';el.append(tag)}
          tag.hidden=!isBilly();
          if(!tag.hidden){
-           const custom=billyLook.edited();
-           if(!custom)billyLook.flat=false;
-           tag.textContent=billyLook.flat?'手绘 06':'C06';
-           tag.toggleAttribute('data-switch',custom);
+           tag.textContent=billyLook.reference?'3D':'像素';
+           tag.toggleAttribute('data-switch',true);
          }
        }`);
  after(":'切换'+names[i];",`
        if(isBilly()&&i===1){
-         el.title=billyLook.edited()?(billyLook.flat?'显示手绘外观 · 点击切回 C06 动作':'C06 动作 · 点击查看已保存的手绘外观'):'比利 · 双枪 C06';
+         el.title=billyLook.reference?'双枪 · 3D 身体，点击切换像素服装':'双枪 · 像素服装，点击切换 3D 身体';
+         el.setAttribute('aria-label',el.title);
        }`);
  change('b.onclick=()=>changeWeapon(k);',`b.onclick=()=>{
-   if(k!==1||!isBilly()||!billyLook.edited())return changeWeapon(k);
-   billyLook.flat=!billyLook.flat;
+   if(k!==1||!isBilly())return changeWeapon(k);
+   billyLook.reference=!billyLook.reference;Hero.invalidatePose();demoCache.length=0;
    DashEcho.clear();refreshWeapon();update(0);game.focus({preventScroll:true});
  };`);
  change('function changeWeapon(k){\n if(isSilverHero()||isManato())return;', 'function changeWeapon(k){\n if(isSilverHero()||isManato()||isBilly())return;');

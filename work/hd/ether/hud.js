@@ -33,6 +33,14 @@ const CombatHUD=(()=>{
    c.beginPath();c.moveTo(0,0);c.lineTo(r,0);c.lineTo(r-22,50);c.lineTo(0,50);c.closePath();c.fill();
    c.restore()
  }
+ // Like the health rails, each end is cut on the same diagonal. Fill from
+ // the left so a full stagger bar is unambiguous even at small scales.
+ function slim(c,x,y,width,t,color,track='#383943'){
+   c.save();c.translate(x,y);c.transform(1,0,-.4,1,0,0);
+   c.beginPath();c.roundRect(0,0,width,5.5,2);c.clip();
+   c.fillStyle=track;c.fillRect(0,0,width,6);
+   c.fillStyle=color;c.fillRect(0,0,width*cap(t),6);c.restore()
+ }
  // The second fighter uses a separate, hand-drawn portrait.
  function brown(c){
    c.fillStyle='#655240';c.fillRect(62,0,175,74);
@@ -78,35 +86,71 @@ const CombatHUD=(()=>{
    text(c,life+' / '+maxLife,274,57.5,99,22);
    player.setAttribute('aria-label',(silver?'安比':'棕发剑士')+'，生命 '+life+' / '+maxLife+'，体力 '+Math.floor(a.stamina)+' / '+pace.max)
  }
+ // Keep the same footprint for every weapon's threshold. Light the
+ // newest facet on contact, then the whole row before the burst.
+ function facets(c,count,limit,pulse,ready){
+   const pitch=46/limit;
+   c.save();c.translate(143,10);c.transform(1,0,-.34,1,0,0);
+   for(let i=0;i<limit;i++){
+     const filled=i<count;
+     c.fillStyle=filled?'#20eab4':'#2b4848';
+     c.beginPath();c.roundRect(0,0,pitch-3,16,1.5);c.fill();
+     if(filled){
+       c.fillStyle='#acffe9';c.fillRect(1,1,pitch-5,3);
+       if(pulse&&(ready||i===count-1)){
+         c.fillStyle='rgba(226,255,251,'+pulse/8+')';c.fill()
+       }
+     }
+     c.translate(pitch,0)
+   }
+   c.restore()
+ }
  function foeMeter({wave,units}){
    // Assign names before removing defeated units so the second foe keeps its number.
-   const rows=units.map(({hp,maxHp,act,phase,deadTime},i)=>({
-     label:wave===2?'重型以骸':'普通以骸 '+(i+1),hp,maxHp,
-     warn:act==='attack'&&phase<Rival.hammer.contact(wave===2),
-     opacity:hp>0?1:cap((.65-deadTime)/.22)
-   })).filter(row=>row.opacity>0);
-   const key=rows.map(r=>[r.label,r.hp,r.maxHp,r.warn,r.opacity].join('/')).join('|');
+   const rows=units.map((v,i)=>{
+     const {hp,maxHp,state,time,spec,deadTime,resolve,jade,kind}=v;
+     const broken=resolve.broken>0,ready=!!(resolve.guard&&EtherPulse.ready(v));
+     return {label:v.form==='heavy'?'重型以骸':kind==='ram'?'普通以骸变体-2':kind==='gravity'?'普通以骸变体-3':jade?'普通以骸变体-1':'普通以骸 '+(i+1),hp,maxHp,kind,
+       count:jade?.charge,limit:jade?.limit,ready,
+       pulse:jade?Math.round(8*cap(jade.flash/.16)):0,
+       warn:state==='attack'&&(wave===2||time<spec.start),
+       badge:broken?'失衡':resolve.stun&&resolve.last?.move==='撞击障碍'?'眩晕':v.reflected&&state==='attack'?'反弹':jade?.recover?'击破':ready?'临界':resolve.guard?'格挡':hp&&Duel.resistance(v).armor?'霸体':'',
+       stagger:broken?1:cap(1-resolve.poise/resolve.max),
+       opacity:hp>0?1:cap((.65-deadTime)/.22)}
+   }).filter(row=>row.opacity>0);
+   const key=rows.map(r=>[r.label,r.hp,r.maxHp,r.warn,r.opacity,r.badge,r.count,r.limit,r.pulse,Math.round(r.stagger*560)].join('/')).join('|');
    if(key===foeLast)return;foeLast=key;
-   const height=58+64*Math.max(0,rows.length-1);
+   const height=66+72*Math.max(0,rows.length-1);
    if(enemy.height!==height*2)enemy.height=height*2;
    const c=enemy.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,320,height);
    const rail=new Path2D('M15 45 L18 38 Q19 35 23 35 H296 Q299 35 298 38 L295 46 Q294 48 290 48 H17 Q13 48 15 45Z');
    const descriptions=[];
-   rows.forEach(({label,hp,maxHp,warn,opacity},i)=>{
+   rows.forEach(({label,hp,maxHp,warn,opacity,badge,stagger,count,limit,pulse,ready,kind},i)=>{
      const txt=Math.ceil(hp)+' / '+maxHp;
-     c.save();c.translate(0,i*64);c.globalAlpha=opacity;
-     draw(c,'M15 6 Q17 0 24 0 H307 Q322 0 318 13 L305 49 Q303 56 293 56 H12 Q-4 56 2 40Z','#07070b');
-     c.fillStyle='#f7f8fd';c.textAlign='left';c.textBaseline='middle';c.font='bold 19px "Microsoft YaHei",sans-serif';c.fillText(label,28,18);
-     if(wave===2&&warn){
-       draw(c,'M123 7 H182 L175 29 H116Z','#d3f766');
-       c.fillStyle='#151521';c.font='bold 16px "Microsoft YaHei",sans-serif';
-       c.fillText('霸体',133,18)
+     const broken=badge==='失衡',jade=count!=null,wide=jade||!!kind;
+     c.save();c.translate(0,i*72);c.globalAlpha=opacity;
+     draw(c,'M18 6 Q20 0 27 0 H307 Q322 0 318 13 L302 57 Q300 64 290 64 H12 Q-4 64 2 48Z','#07070b');
+     c.fillStyle='#f7f8fd';c.textAlign='left';c.textBaseline='middle';
+     c.font='bold '+(wide?16:19)+'px "Microsoft YaHei",sans-serif';
+     c.fillText(label,wide?23:28,18,wide?110:98);
+     if(jade)facets(c,count,limit,pulse,ready);
+     if(kind){
+       c.fillStyle=kind==='ram'?'#ffbd68':'#d1b2ff';
+       c.font='bold 16px "Microsoft YaHei",sans-serif';
+       c.fillText(kind==='ram'?'冲撞':'引力',146,18)
      }
-     text(c,txt,247,19,93,21);
+     if(badge){
+       draw(c,wide?'M196 7 H238 L231 29 H189Z':'M134 7 H194 L187 29 H127Z',
+         broken?'#ffe457':ready||badge==='击破'?'#91ffdd':badge==='格挡'?'#8ceff4':'#ffad52');
+       c.fillStyle='#151521';c.font='bold 16px "Microsoft YaHei",sans-serif';
+       c.fillText(badge,wide?198:144,18)
+     }
+     text(c,txt,wide?269:247,19,wide?62:93,21);
      draw(c,rail,'#30282c');
      bar(c,rail,14,291,hp/maxHp,gradient(c,15,297,[[0,'#ff3a55'],[1,warn?'#f4ff4f':'#ff9951']]));
+     slim(c,14,52,279,stagger,broken?'#ffe457':'#ffad52');
      c.restore();
-     descriptions.push(label+(wave===2&&warn?'，霸体':'')+'，生命 '+txt)
+     descriptions.push(label+(badge?'，'+badge:'')+(jade?'，充能 '+count+' / '+limit:'')+'，生命 '+txt+'，失衡值 '+Math.round(100*stagger)+'%')
    });
    enemy.setAttribute('aria-label',descriptions.join('。'))
  }

@@ -1,10 +1,20 @@
 // In-game pixel editor. The same mutable arrays are used by the game and the editor.
 const host=document.createElement('div');
 host.id='pixelStudio';host.hidden=true;
-document.body.append(host);
+const shell=document.querySelector('main'),rail=document.getElementById('rail');
+shell.append(host);
 const root=host.attachShadow({mode:'open'});
 root.innerHTML=/*VIEW*/;
 const el=id=>root.getElementById(id), all=sel=>[...root.querySelectorAll(sel)];
+el('chevron').innerHTML=uiGlyph('right');
+function studioHeader(){
+ const view=host.classList.contains('animating')?'motion':'paint';
+ shell.dataset.studio=view;
+ const button=document.getElementById(view+'Open');
+ el('viewName').textContent=button.textContent;
+ el('viewIcon').innerHTML=button.querySelector('i').innerHTML;
+ refreshView();
+}
 const icons={
  motion:'M8 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM20 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM14 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM8 5.5l8 2M17 10l-4 7',
  resize:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M5 19 19 5',
@@ -64,7 +74,12 @@ const reflect=(d,v=who)=>v==='billy'?d>=3&&d<=5:v!=='manato'&&(d===0||d===5);
 const flipped=()=>isHead()&&reflect(dir);
 const indexAt=(x,y)=>y*part().w+(flipped()?part().w-1-x:x);
 const link=()=>isHead()&&getHead(mirrorDir(dir))!==id?getHead(mirrorDir(dir)):null;
-const editable=k=>Object.hasOwn(db[who],k)&&!['m_brush','m_brushEnd','m_sneaker','m_shoe','m_heel'].includes(k);
+// The 3D model uses only the head atlas. Keep all outfit data in db so
+// imports, exports and local saves still include the optional pixel outfit.
+const billy3D=()=>who==='billy'&&billyLook.reference;
+const billyHeads=new Set(dirOrder.map(d=>getHead(d,'billy')));
+const editable=k=>Object.hasOwn(db[who],k)&&(billy3D()?billyHeads.has(k):
+ !['m_brush','m_brushEnd','m_sneaker','m_shoe','m_heel'].includes(k));
 function message(msg){
  el('toast').textContent=msg;el('toast').hidden=false;clearTimeout(timer);
  timer=setTimeout(()=>el('toast').hidden=true,2300);
@@ -74,12 +89,13 @@ function status(){
  el('state').title=saved?'修改自动保存在当前浏览器，换设备请导出修改记录':'浏览器不允许存储，请通过文件菜单导出修改记录';
  el('state').classList.toggle('warn',!saved||!!saveNote);
 }
-function pack(){
+function pack(forStorage=false){
  const edits=[];
  for(const [v,map] of Object.entries(db))for(const [k,arr] of Object.entries(map)){
    const shape=shapes[v][k],resized=!sameShape(shape,source[k]);
    const pixels=[];arr.forEach((c,i)=>{if(c!==(resized?0:base[v][k][i]))pixels.push([i,c])});
-   if(resized||pixels.length)edits.push({hero:v,id:k,w:shape.w,h:shape.h,p:resized?shape.p:undefined,pixels});
+   // An empty delta in a local save means the user restored a built-in edit.
+   if(resized||pixels.length||(forStorage&&projectParts.has(v+'/'+k)))edits.push({hero:v,id:k,w:shape.w,h:shape.h,p:resized?shape.p:undefined,pixels});
  }
  return {format:'Project-PixelZ/Pixels',version:edits.some(e=>e.p)?2:1,edits};
 }
@@ -98,7 +114,7 @@ function unpack(data){
  });
 }
 function persist(){
- try{localStorage.setItem(storageKey,JSON.stringify(pack()));saved=true;saveNote=''}
+ try{localStorage.setItem(storageKey,JSON.stringify(pack(true)));saved=true;saveNote=''}
  catch{saved=false}
  status();
 }
@@ -111,11 +127,17 @@ function assign(v,k,arr,shape){
  if(k==='m_bootSide')Parts[k].editedProfile=changed(v,k);
  if(v==='silver')Parts[k].editedSilver=changed(v,k);
 }
+// Both sets of edits are relative to the original art. Local edits win per part.
+const projectParts=new Set();
+for(const {v,k,arr,shape} of unpack(/*PROJECT_PIXELS*/null)){
+ projectParts.add(v+'/'+k);
+ assign(v,k,arr,shape);
+}
 try{
  const str=localStorage.getItem(storageKey);
- if(str){for(const {v,k,arr,shape} of unpack(JSON.parse(str)))assign(v,k,arr,shape);Wardrobe.redrawIcons()}
- else{localStorage.setItem(storageKey,JSON.stringify(pack()))}
+ if(str)for(const {v,k,arr,shape} of unpack(JSON.parse(str)))assign(v,k,arr,shape);
 }catch(e){if(e.name==='SecurityError'||e.name==='QuotaExceededError')saved=false;else saveNote='存档不兼容'}
+Wardrobe.redrawIcons();
 status();
 function before(refs=[[who,id]]){
  return {who,dir,id,parts:refs.map(([v,k])=>({v,k,old:db[v][k].slice(),oldShape:shapes[v][k]}))};
@@ -181,11 +203,18 @@ el('pngSave').onclick=outPNG;
 el('pngRead').onclick=()=>pickFile(true);
 el('projectRead').onclick=()=>pickFile(false);
 el('projectSave').onclick=()=>saveBlob(new Blob([JSON.stringify(pack())],{type:'application/json'}),'Project-PixelZ-像素修改.json');
-el('file').onclick=()=>el('menu').hidden=!el('menu').hidden;
-root.addEventListener('click',e=>{if(!el('file').contains(e.target))el('menu').hidden=true});
+function fileMenu(visible){
+ el('menu').hidden=!visible;
+ el('file').setAttribute('aria-expanded',String(visible));
+}
+el('file').onclick=()=>fileMenu(el('menu').hidden);
+root.addEventListener('click',e=>{if(!el('file').contains(e.target))fileMenu(false)});
+rail.addEventListener('click',()=>fileMenu(false));
 el('resetAll').onclick=()=>{
- if(!confirm('还原'+heroNames[who]+'的全部部件？可以用撤销恢复。'))return;
- const rec=before(Object.keys(db[who]).map(k=>[who,k]));
+ const scope=billy3D()?'所有朝向的头部':'全部部件';
+ if(!confirm('还原'+heroNames[who]+'的'+scope+'？可以用撤销恢复。'))return;
+ const keys=billy3D()?[...billyHeads]:Object.keys(db[who]);
+ const rec=before(keys.map(k=>[who,k]));
  for(const {v,k} of rec.parts)assign(v,k,base[v][k],source[k]);
  commit(rec);
 };
@@ -217,18 +246,34 @@ function marks(selector,prop,value){
 for(const v of Wardrobe.roster){
  const name=heroNames[v];
  el('refHero').add(new Option(name,v));
- const b=card(32,name);b.dataset.hero=v;
- b.onclick=()=>choose(v,dir);el('heros').append(b);
+ const member=card(32,name);
+ member.dataset.hero=v;member.title=name;member.setAttribute('aria-label',name);
+ const detail=document.createElement('small');
+ detail.textContent={billy:'双枪',manato:'大剑',silver:'单手剑'}[v];
+ member.append(detail);
+ member.onclick=()=>{
+   if(host.hidden){
+     if(Parts.front.variant!==v)Wardrobe.select(v);
+     game.focus({preventScroll:true});
+   }else if(v!==who&&!stroke&&!motion.dragging){
+     compare(false);choose(v,dir);motion.sync();focusCanvas();
+   }
+ };
+ document.getElementById('members').append(member);
 }
 for(const d of dirOrder){
  const b=card(48,dirLabels[d]);b.dataset.dir=d;
  b.onclick=()=>choose(who,d);el('dirs').append(b);
 }
-function refreshThumbs(){
- for(const b of all('#heros button')){
+function rosterHeads(){
+ for(const b of document.querySelectorAll('#members button')){
    const v=b.dataset.hero,k=getHead(2,v);
    Wardrobe.drawHeadIcon(b.firstChild,shapes[v][k],db[v][k]);
  }
+}
+rosterHeads();
+function refreshThumbs(){
+ rosterHeads();
  for(const b of all('#dirs button'))thumb(b.firstChild,who,getHead(+b.dataset.dir),reflect(+b.dataset.dir));
  for(const b of all('#list button')){
    const k=b.dataset.part;thumb(b.firstChild,who,k,k===getHead(dir)&&reflect(dir));
@@ -237,6 +282,7 @@ function refreshThumbs(){
  }
 }
 function visibleParts(d){
+ if(billy3D())return new Set([getHead(d)]);
  const hash=who+weapon+'-'+d;
  if(!partsByDir.has(hash)){
   const ids=new Set([getHead(d)]);
@@ -250,7 +296,7 @@ function partList(){
  const ids=filter==='pose'?[...pose]:Object.keys(db[who]).filter(k=>editable(k)&&(base[who][k].some(Boolean)||pose.has(k)));
  if(!ids.includes(id))ids.unshift(id);
  list.replaceChildren();
- el('partCount').textContent=ids.length+' 件';
+ el('partCount').textContent=billy3D()?'3D · 仅头部':ids.length+' 件';
  for(const group of ['头部','身体','手臂','下装','武器','配饰']){
   const keys=ids.filter(k=>pixelPartInfo(who,k).group===group);
   if(!keys.length)continue;
@@ -282,13 +328,15 @@ function setHero(v){
 function choose(v,d,k=null){
  if(stroke)return;
  const oldTop=el('list').scrollTop,keepList=v===who&&d===dir;
- setHero(v);dir=d;id=k||getHead(d);
+ setHero(v);dir=d;id=k&&editable(k)?k:getHead(d);
+ el('resetAll').lastChild.textContent=billy3D()?'还原全部头部':'还原当前角色';
  hover=box=null;zoomBy=0;comparing=false;
  el('weaponPick').hidden=v!=='classic';el('weaponPick').selectedIndex=weapon;
  root.querySelector('[data-act="walk"]').hidden=v==='classic';
  root.querySelector('[data-act="attack"]').textContent=v==='billy'?'射击':'攻击';
  if(action==='walk'&&v==='classic')action='run';
- marks('#heros button','hero',who);marks('#dirs button','dir',dir);
+ el('currentHero').textContent=heroNames[who];
+ marks('#dirs button','dir',dir);
  marks('#acts button','act',action);
  partList();syncArt();layout();
  const selected=root.querySelector('#list .on');
@@ -314,7 +362,8 @@ function syncArt(){
  refreshThumbs();palette();hint();redraw();previewDraw();
 }
 function hint(){
- let tip={pen:'左键绘制　右键擦除　Alt 取色',erase:'拖动擦除　Alt 取色',pick:'点击像素取色',line:'拖动绘制直线',bucket:'点击填充连续同色区域',select:box?'拖动或方向键移动　Del 清空　Esc 取消':'框选像素后拖动，或按方向键微调'}[brush];
+ const touch=matchMedia('(pointer:coarse)').matches;
+ let tip={pen:touch?'拖动绘制，点吸管取色':'左键绘制　右键擦除　Alt 取色',erase:touch?'拖动擦除':'拖动擦除　Alt 取色',pick:'点击像素取色',line:'拖动绘制直线',bucket:'点击填充连续同色区域',select:box?'拖动或方向键移动　Del 清空　Esc 取消':'框选像素后拖动，或按方向键微调'}[brush];
  if(!isHead()&&!visibleParts(dir).has(id))tip='动作部件 · '+tip;
  if(isHead()&&el('refHero').value)tip='参考层仅用于对齐，取色来自当前角色';
  el('hint').textContent=tip;
@@ -544,32 +593,45 @@ preview.onclick=e=>{
  const j=Hero.B+Math.floor(((e.clientY-r.top)*preview.height/r.height-y)/lastScale);
  const pickPart={index:j*Hero.W+i};Hero.raster({...lastPose,pickPart});
  if(pickPart.id&&editable(pickPart.id))selectPart(pickPart.id);
- else if(pickPart.id)message('这一部分由动作实时生成');
+ else if(pickPart.id)message(billy3D()?'要编辑服装，请在演武场点击「双枪」切换到像素版。':'这一部分由动作实时生成');
 };
 new ResizeObserver(()=>{
  if(host.hidden||!preview.clientWidth)return;
  preview.width=preview.clientWidth*2;preview.height=preview.clientHeight*2;previewDraw();
 }).observe(preview);
-function openStudio(){
- if(!ready||!host.hidden)return;
+function showPane(value){
+ host.dataset.pane=value;
+ marks('#panes button','pane',value);
+}
+for(const b of all('#panes button'))b.onclick=()=>showPane(b.dataset.pane);
+function focusCanvas(){
+ (motion.active?el('mScene'):board).focus({preventScroll:true});
+}
+function openStudio(next=motion.active){
+ if(!ready||host.inert)return;
+ fileMenu(false);
+ showPane('center');
+ if(!host.hidden){motion.switchTo(next);focusCanvas();return}
  clearInputs();cursor=null;
  pausedBefore=paused;paused=true;if(soundOn)audioEnable(true);
  window.pixelPainting=true;host.hidden=false;
- document.querySelector('main').inert=true;
+ studioHeader();
  const v=Parts.front.variant;
- const next=started&&who===v?id:null;
+ const previousPart=started&&who===v?id:null;
  if(!started)dir=1;
- choose(v,dir,next);started=true;
+ choose(v,dir,previousPart);started=true;
  tool(brush);clockStart=performance.now();runPreview();
- if(motion.active)motion.sync();else board.focus({preventScroll:true});
+ if(next!==motion.active)motion.switchTo(next);
+ else if(next)motion.sync();
+ focusCanvas();
  if(!saved)message('当前浏览器不支持本机保存，请在文件菜单导出修改记录');
 }
 function closeStudio(toGame){
  if(host.hidden)return;
  if(motion.active)motion.leave();
- finish();compare(false);el('menu').hidden=true;el('toast').hidden=true;
- host.hidden=true;document.querySelector('main').inert=false;window.pixelPainting=false;cancelAnimationFrame(frame);
- clearInputs();cursor=null;demoCache.length=0;Wardrobe.redrawIcons();
+ finish();compare(false);fileMenu(false);el('toast').hidden=true;
+ host.hidden=true;delete shell.dataset.studio;window.pixelPainting=false;cancelAnimationFrame(frame);
+ clearInputs();cursor=null;demoCache.length=0;Wardrobe.redrawIcons();rosterHeads();
  if(toGame){
    if(mode!==0)setMode(0);
    if(auto)manual();
@@ -581,10 +643,12 @@ function closeStudio(toGame){
  }else paused=pausedBefore;
  if(soundOn)audioEnable(true);
  refresh();update(0);game.focus({preventScroll:true});
- if(location.hash==='#paint')try{history.replaceState(null,'',location.href.split('#')[0])}catch{}
+ if(['#paint','#motion'].includes(location.hash))try{history.replaceState(null,'',location.href.split('#')[0])}catch{}
 }
 el('toGame').onclick=()=>motion.active?motion.toBattle():closeStudio(true);
-document.getElementById('paintOpen').onclick=openStudio;
+document.getElementById('arenaOpen').onclick=()=>host.hidden?setMode(0):closeStudio(false);
+document.getElementById('paintOpen').onclick=()=>openStudio(false);
+document.getElementById('motionOpen').onclick=()=>openStudio(true);
 /*SIZING*/
 /*MOTION*/
 window.addEventListener('keydown',e=>{
@@ -594,6 +658,12 @@ window.addEventListener('keydown',e=>{
    return;
  }
  e.stopImmediatePropagation();
+ if(host.inert)return;
+ if(k==='Escape'&&!el('menu').hidden){fileMenu(false);el('file').focus();return}
+ if(k==='KeyC'&&!cmd&&!e.altKey&&!sizeDialog.open&&!stroke&&!motion.dragging&&!root.activeElement?.matches('input,select,textarea')){
+   e.preventDefault();if(!e.repeat)document.getElementById('identity').click();return;
+ }
+ if(k==='Space'&&rail.contains(e.target))return;
  if(motion.active){motion.keydown(e);return}
  if(sizeDialog.open){
    if(k==='Enter'&&root.activeElement?.type==='number'){e.preventDefault();el('resizeApply').click()}
@@ -606,7 +676,6 @@ window.addEventListener('keydown',e=>{
  if(k==='Tab')return;
  if(k==='Escape'){
    if(stroke)finish(true);
-   else if(!el('menu').hidden)el('menu').hidden=true;
    else if(box){box=null;hint();redraw()}
    else closeStudio(false);
    return;
@@ -629,5 +698,14 @@ window.addEventListener('keydown',e=>{
 },true);
 window.addEventListener('keyup',e=>{if(!host.hidden){e.stopImmediatePropagation();if(!motion.active&&e.code==='Space')compare(false)}},true);
 window.addEventListener('pagehide',()=>finish());
-window.addEventListener('hashchange',()=>{if(location.hash==='#paint')openStudio()});
-window.arenaReady.then(()=>{if(location.hash==='#paint')openStudio()});
+function openLink(){
+ const requested=new URLSearchParams(location.search).get('hero');
+ const valid=Wardrobe.roster.includes(requested);
+ if(valid&&host.hidden)setHero(requested);
+ if(location.hash==='#paint'||location.hash==='#motion'){
+   openStudio(location.hash==='#motion');
+   if(valid&&location.hash==='#paint')choose(requested,2);
+ }
+}
+window.addEventListener('hashchange',()=>{if(location.hash)openLink()});
+Promise.all([window.arenaReady,motion.historyReady]).then(openLink);

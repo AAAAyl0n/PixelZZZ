@@ -4,34 +4,36 @@
 const walkRate=266/(3.4*.919*2.60),runRate=399/(3.4*.919*3.40);
 const step=(velocity,zero,t)=>velocity*(zero-t);
 // phase, travel, sole clearance, toe pitch, knee recovery, toe-off
+// Roll from the heel to the toe before lifting. The travel keys account
+// for the shorter ground projection of the tilted boot at each end.
 const walk=[
- [0,4.80,0,-.235,0,0],
- [.052,step(walkRate,.16,.052),0,-.052,0,0],
- [.105,step(walkRate,.16,.105),0,0,0,0],
- [.220,step(walkRate,.16,.220),0,0,0,.15],
- [.295,step(walkRate,.16,.295),0,.117,.018,.7],
- [.385,-5.54,.06,.41,.145,1],
- [.457,-5.89,.42,.616,.33,.82],
- [.555,-4.94,1.06,.696,.56,.48],
- [.676,-2.18,1.58,.416,.95,.18],
- [.767,.85,1.34,.126,1,.05],
- [.875,4.26,.68,-.216,.51,0],
- [.946,5.32,.216,-.337,.12,0]
+ [0,5.48,0,-.21,0,0],
+ [.055,step(walkRate,.181,.055)-.10,0,-.05,0,0],
+ [.103,step(walkRate,.181,.103),0,0,0,0],
+ [.252,step(walkRate,.181,.252),0,0,0,.08],
+ [.333,step(walkRate,.181,.333)+.29,0,.13,.018,.46],
+ [.405,-6.30,0,.38,.11,.89],
+ [.468,-6.81,.04,.59,.28,1],
+ [.545,-5.45,.52,.65,.53,.62],
+ [.645,-2.66,1.17,.43,.91,.25],
+ [.751,1.04,1.31,.12,1,.07],
+ [.869,4.95,.76,-.17,.58,0],
+ [.936,6.25,.29,-.306,.18,0]
 ];
 const run=[
- [0,5.04,0,-.16,0,0],
- [.053,step(runRate,.14,.053),0,0,0,0],
- [.135,step(runRate,.14,.135),0,0,0,.03],
- [.218,step(runRate,.14,.218),0,.104,0,.44],
- [.292,-5.43,.032,.367,.049,.88],
- [.366,-6.66,.615,.653,.173,1],
- [.456,-7.12,1.81,.99,.48,.72],
- [.555,-5.92,3.23,1.08,.85,.47],
- [.666,-2.97,3.41,.826,1,.17],
- [.752,.54,3.04,.437,.97,.03],
- [.848,4.64,2.27,-.005,.68,0],
- [.916,6.34,1.08,-.26,.30,0],
- [.965,5.987,.247,-.295,.11,0]
+ [0,5.28,0,-.14,0,0],
+ [.052,step(runRate,.15,.052),0,0,0,0],
+ [.147,step(runRate,.15,.147),0,0,0,.05],
+ [.233,step(runRate,.15,.233)+.20,0,.091,0,.41],
+ [.318,-5.53,.01,.341,.036,.89],
+ [.391,-7.21,.66,.72,.192,1],
+ [.471,-7.46,2.03,1.02,.48,.71],
+ [.565,-5.81,3.67,1.09,.85,.39],
+ [.659,-2.73,3.91,.83,1,.13],
+ [.758,1.66,3.12,.38,.93,.02],
+ [.849,5.18,2.16,-.042,.64,0],
+ [.915,6.67,1.16,-.23,.29,0],
+ [.96,6.43,.36,-.26,.09,0]
 ];
 // Periodic, shape-preserving Hermite splines. No dips below the floor
 // between two zero-height poses, and no stop at the phase seam.
@@ -62,17 +64,18 @@ export function stepCurve(t,s){
 }
 // The hips sink after contact. On the run they rise before the next foot
 // catches the ground. Hands trail the shoulder turn by part of a beat.
-const bounce=curve([[0,-.77,-.7],[.16,-1.08,-1.65],[.29,-.96,-1.47],
-   [.48,-.51,-.51],[.67,-.18,.17],[.81,-.28,.09]]);
+const bounce=curve([[0,-.83,-.74],[.18,-1.03,-1.47],[.29,-.96,-1.34],
+   [.48,-.68,-.59],[.68,-.47,.13],[.79,-.51,.19]]);
 const y=[];
 export function bodyCurve(phase,s){
  const beat=phase*Math.PI*2;
  bounce(phase*2%1,y);
  return {
-   sway:-(.67-.24*s)*Math.cos(beat-.94+.3*s),
-   drive:-(.14+.08*s)*Math.sin(beat*2+.05),
+   sway:-(.61-.26*s)*Math.cos(beat-1.08+.21*s),
+   drive:-(.105+.068*s)*Math.sin(beat*2-.14),
    loadY:y[0]+s*(y[1]-y[0]),
-   arm:(.87+.32*s)*Math.cos(beat-.37),
-   twist:-(.13+.073*s)*Math.cos(beat-.064)
+   arm:(.82+.32*s)*Math.cos(beat-.29),
+   twist:-(.116+.058*s)*Math.cos(beat-.09),
+   pelvis:(.083+.052*s)*Math.cos(beat+.17)
  };
 }

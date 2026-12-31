@@ -8,6 +8,11 @@ const BillyFire=(()=>{
    a.guns=fresh();a.guns.yaw=(2-a.d)*rad;trails=[];showcase=null;
  }
  function aim(a){
+   const q=a.riposte;
+   if(q&&q.phase!=='ready'){
+     const v=q.target;
+     return [v.x,v.y-(v.form==='heavy'?72:56)-(v.lift||0)]
+   }
    if(a.target)return a.target;
    if(!cursor){
      const target=joy==null&&a.guns?.lastD===a.aim?a.guns.freeAim:a.aim*rad;
@@ -34,16 +39,30 @@ const BillyFire=(()=>{
  // silhouettes that Rival draws. Pick the first body, never shoot through it.
  function intersect(a,x,y,ux,uy,limit=1650){
    let best=limit,target=null;
-   for(const v of Duel.targets()){
-     const heavy=(v.form??Rival.form)==='heavy',rx=heavy?51:35,ry=heavy?72:56;
-     const mx=x-v.x,my=y-v.y+ry;
-     const dx=ux/rx,dy=uy/ry,b=dx*mx/rx+dy*my/ry;
-     const aa=dx*dx+dy*dy,c=(mx/rx)**2+(my/ry)**2-1,det=b*b-aa*c;
-     if(det<0||(v.x-a.x)*ux+(v.y-ry-a.y+54)*uy<-6)continue;
-     const l=(-b-Math.sqrt(det))/aa,r=(-b+Math.sqrt(det))/aa;
-     // At point blank the front sight can already be inside the target.
-     if(r<0||l>=best)continue;
-     best=Math.max(0,l);target=v
+   const targets=Duel.targets();
+   for(const p of Quarry.pillars)if(p.hp)targets.push(p);
+   for(const v of targets){
+     const heavy=(v.form??Rival.form)==='heavy';
+     const rx=v.stone?v.radius:heavy?51:35,half=v.stone?v.height/2:heavy?72:56;
+     const foot=v.y-(v.lift||0),mx=x-v.x,my=y-foot+half;
+     if((v.x-a.x)*ux+(foot-half-a.y+54)*uy<-6)continue;
+     // The pillar shaft has parallel sides between its projected round
+     // caps. Actors retain their original single elliptical silhouette.
+     const ry=v.stone?Math.min(half,rx*EtherMoves.depth):half,stem=half-ry;
+     if(stem){
+       const side=Math.abs(mx)<=rx?0:ux?(Math.sign(mx)*rx-mx)/ux:Infinity;
+       if(side>=0&&side<best&&Math.abs(my+side*uy)<=stem){best=side;target=v}
+     }
+     const dx=ux/rx,dy=uy/ry,aa=dx*dx+dy*dy;
+     for(let i=0;i<=(stem?1:0);i++){
+       const cy=my+(i?stem:-stem);
+       const b=dx*mx/rx+dy*cy/ry,c=(mx/rx)**2+(cy/ry)**2-1,det=b*b-aa*c;
+       if(det<0)continue;
+       const l=(-b-Math.sqrt(det))/aa,r=(-b+Math.sqrt(det))/aa;
+       // At point blank the front sight can already be inside the target.
+       if(r<0||l>=best)continue;
+       best=Math.max(0,l);target=v
+     }
    }
    return {target,best}
  }
@@ -51,7 +70,7 @@ const BillyFire=(()=>{
    const state=a.guns,hand=state.next;
    state.next=1-hand;state.shots++;state.queue=0;state.cool+=interval;
    state.ages[hand]=0;state.up=1;
-   a.d=a.head=a.bearing=a.aim=a.target?a.aim:pointerFacing(a);
+   a.d=a.head=a.bearing=a.aim=a.target||a.riposte?.phase==='strike'?a.aim:pointerFacing(a);
    // Match the actual foot plant and exit from Shift, not a fresh stand-in.
    const p=a===hero?freePose(a):decorate(a,point(a.x,a.y,a.d,'run',a.run,0,
      {travel:a.travel,stepWeight:a.stride,sprint:a.sprintBlend}));
@@ -78,23 +97,25 @@ const BillyFire=(()=>{
    const {target,best}=close.target?{target:close.target,best:0}:intersect(a,muzzleX,muzzleY,ux,uy);
    // A miss still draws a short departing streak, even if the far end
    // of the collision ray is well beyond the edge of a zoomed viewport.
-   const span=target?best:410/fieldView(a)[2];
+   const span=target?best:410*viewScale/fieldView(a)[2];
    const line={x:muzzleX,y:muzzleY,gx,gy,ux,uy,hand,angle:theta,age:0,behind:blade.behind,
      ex:muzzleX+ux*span,ey:muzzleY+uy*span,span,hit:!!target,seed:Math.random()};
    trails.push(line);
    state.heat=cap(state.heat+.245);
    billyReport(hand);
-   if(target){
+   if(target?.stone){
+     Quarry.damage(target,1,theta)
+   }else if(target){
      state.hit=0;
-     impact(clock,theta/rad,1,hits,false,false,target);
+     impact(clock,theta/rad,1,hits,false,false,target,0,{x:line.ex,y:line.ey});
    }
  }
  function cone(a){return a.guns.heat*(.034+a.stride*.023+(a.sprintBlend||0)*.018)}
  function press(){
    const s=hero.guns;
-   if(Duel.ended)return;
+   if(Duel.ended||Duel.stunned)return;
    // A tap is a request for one shot, even if released before the sights settle.
-   if(hero.act==='dash'||s.cool>1e-6||s.up<1){s.queue=.45;return}
+   if(Duel.active()||hero.act==='dash'||s.cool>1e-6||s.up<1){s.queue=.45;return}
    shoot(hero);
  }
  const arc=r=>Math.atan2(Math.sin(r),Math.cos(r));
@@ -131,10 +152,11 @@ const BillyFire=(()=>{
    s.ages[0]+=dt;s.ages[1]+=dt;s.hit+=dt;s.queue=Math.max(0,s.queue-dt);
    const recent=Math.min(...s.ages);
    s.heat=Math.max(0,s.heat-dt*(recent<.16?.75:3.8));
-   const request=!Duel.ended&&(held||s.queue>0);
+   const phase=a.riposte?.phase;
+   const request=!Duel.ended&&!a.guard?.active&&(phase?phase==='strike':held||s.queue>0);
    // Follow the mouse at rest. Only the trigger raises the pistols.
    // Hold a short sight picture after ignition, then release the elbows.
-   const ready=request||recent<.28;
+   const ready=request||phase==='rush'||recent<.28;
    s.up=cap(s.up+dt*(ready?60/9:-60/17));
    if(s.up>1-1e-6)s.up=1;
    if(s.up<1e-6)s.up=0;
@@ -145,7 +167,9 @@ const BillyFire=(()=>{
    follow(s,a,dt);
    billyTrail(s,a,dt,s.turnRate);
    if(s.cool>0)s.cool-=dt;
-   if(request&&a.act!=='dash'&&s.up===1&&s.cool<=1e-6)shoot(a);
+   if(request&&!Duel.stunned&&a.act!=='dash'&&s.up===1&&s.cool<=1e-6){
+     shoot(a);if(phase==='strike')a.riposte=null
+   }
    else s.cool=Math.max(s.cool,0)
  }
  function demo(t,dt){
@@ -171,7 +195,7 @@ const BillyFire=(()=>{
    const item=old||{slot,amt:0};
    const fromAbove=vy(d)>.58;
    Object.assign(item,{t,d,w:1,x:target.x+(fromAbove?(vx(d)>0?60:-60):0),
-     y:target.y-(Rival.form==='heavy'?160:122),amt:item.amt+1});
+     y:target.y-(target.lift||0)-(Rival.form==='heavy'?160:122),amt:item.amt+1});
    if(!old)numbers.push(item)
  }
  function draw(behind,p){
@@ -228,9 +252,9 @@ const BillyFire=(()=>{
    game.classList.toggle('gunner',live);
    if(!live)return;
    const s=hero.guns,[x,y]=cursor;
-   const radius=8+Math.min(24,cone(hero)*Math.hypot(x-(hero.x-cam[0])*cam[2],y-(hero.y-54-cam[1])*cam[2]))+
+   const radius=8+Math.min(24,cone(hero)*Math.hypot(x-(hero.x-cam[0])*cam[2],y-(hero.y-54-cam[1])*cam[2])/viewScale)+
      Math.max(0,1-Math.min(...s.ages)/.10)*5;
-   g.save();g.translate(Math.round(x),Math.round(y));
+   g.save();g.translate(Math.round(x),Math.round(y));g.scale(viewScale,viewScale);
    g.beginPath();
    for(let i=0;i<4;i++){
      g.moveTo(0,radius);g.lineTo(0,radius+7);

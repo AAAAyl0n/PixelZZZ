@@ -208,7 +208,7 @@ function voltHit(g,x,y,d,age,blue,unit=3.4){
  }
  send(g,x,y,unit)
 }
-function pixelDamage(g,x,y,amount,unit=3.4){
+function pixelDamage(g,x,y,amount,unit=3.4,crit=false){
  const {ink,send}=cellSheet();
  const numeral=[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[7,1,7,1,7],[5,5,7,1,1],[7,4,7,1,7],[7,4,7,5,7],[7,1,1,2,2],[7,5,7,5,7],[7,5,7,1,7]];
  const chars=[[0,0,7,0,0],...Array.from(String(amount),c=>numeral[Number(c)])];
@@ -217,6 +217,6 @@ function pixelDamage(g,x,y,amount,unit=3.4){
    for(let k=0;k<3;k++)if(v&(4>>k))points.push([4*j-2*chars.length+k,i-5])
  }));
  for(let [a,b] of points)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)ink(a+i,b+j,0x362538,212);
- for(let [a,b] of points)ink(a,b,b===-1?0xffdf98:0xfff6db);
+ for(let [a,b] of points)ink(a,b,crit?(b===-1?0xff963d:0xffdf56):(b===-1?0xffdf98:0xfff6db));
  send(g,x,y,unit)
 }

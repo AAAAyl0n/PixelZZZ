@@ -2,7 +2,7 @@
 // index covers one whole cell. No second transform or antialiased brush.
 const greatswordTrack=new Map();
 function manatoWake(p,body,rgba,raised){
- if(!p.showEdge||p.act!=='attack'||p.weapon!==2||!isManato())return;
+ if(p.deflect||!p.showEdge||p.act!=='attack'||p.weapon!==2||!isManato())return;
  const seq=stages[2][p.move],frame=p.frame??p.u*seq.frames;
  const contacts=seq.contacts.filter(([h])=>frame>h-3.4&&frame<h+5.8);
  if(!contacts.length)return;

@@ -10,7 +10,7 @@ for (const text of ['project-pixelz.sprites.v1', 'project-pixelz.motions.v1',
   assert(html.includes(text), 'Missing entry: ' + text);
 }
 for (const file of ['portraits/anby.png', 'portraits/manato.png', 'portraits/billy.png',
-  'field/grass.rgb', 'audio/combat.mp3']) {
+  'field/grass.rgb', 'audio/combat.mp3', 'audio/foley.mp3']) {
   const data = fs.readFileSync(path.join(assets, file));
   if (file.endsWith('.rgb')) assert.equal(data.length, 105 * 44 * 3);
   assert(data.length && html.includes(data.toString('base64')), 'Missing asset: ' + file);

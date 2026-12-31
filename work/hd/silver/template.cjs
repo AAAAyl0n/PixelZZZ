@@ -11,6 +11,6 @@ module.exports = function template() {
     if (file.includes('..') || path.isAbsolute(file)) throw Error('Invalid input ' + file);
     return fs.readFileSync(path.join(hd, file), 'utf8');
   });
-  return source.replace(/\{\{(audio\/combat\.mp3|field\/grass\.rgb)\}\}/g,
+  return source.replace(/\{\{(audio\/(?:combat|foley|jade|stone)\.mp3|field\/grass\.rgb)\}\}/g,
     (_, file) => fs.readFileSync(path.join(assets, file), 'base64'));
 };

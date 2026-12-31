@@ -1,8 +1,9 @@
 // Billy C. One articulated pose drives muzzle sockets, the editor rig,
-// and the depth raster. Only the last step depends on the destination canvas.
+// the pixel cutouts and the optional mesh comparison.
 import {Quaternion,Vector3,Euler,Matrix4} from 'three';
 import {model,syncMesh,render} from './project.mjs';
-import {raiseGuns} from './model.mjs';
+import {raiseGuns,soleHalfWidth} from './model.mjs';
+import {costume,paint} from './cels.mjs';
 import {prepareScarf,updateScarf} from './scarf-live.mjs';
 import {stepCurve,bodyCurve} from './gait.mjs';
 const rad=Math.PI/180,tilt=19,V=Math.sin(tilt*rad),U=Math.cos(tilt*rad);
@@ -64,7 +65,7 @@ const gaitFeet=legs.map(({leg,knee,ankle},i)=>({
 }));
 // Grounded two-link IK. Transfer the pelvis first, then free the rear heel.
 // Keep the original two limb lengths when a sprint reaches full extension.
-function stride(i,p,plant,shift,load,side,forward,base){
+function stride(i,p,plant,side,forward){
  const {leg,knee,ankle}=legs[i],s=i?1:-1,{a,b,thigh,shin,idle,ready}=gaitFeet[i];
  const w=p.w,t=(p.phase+i*.5)%1,fast=p.sprint;
  const gait=stepCurve(t,fast),burst=p.skip?.cycle[i?'other':'first'];
@@ -72,12 +73,15 @@ function stride(i,p,plant,shift,load,side,forward,base){
  const along=gait.travel+(burst?blend*(burst.along-gait.travel):0);
  const pass=gait.flight,across=side*along*w;
  const foot=idle.clone().lerp(ready,plant);
- // Narrow two forward tracks; open the outside leg on a lateral cut and
- // gather the other foot without letting the ankles cross each other.
+ // Narrow the tracks when running forward.
  const lateral=Math.abs(side),ahead=Math.abs(forward);
  foot.x-=s*(.92-.41*plant)*w*ahead;
- const gather=Math.max(0,s*foot.x-2.55-.64*lateral);
- foot.x+=s*across<0?-s*gather*Math.tanh(.36*Math.abs(across)/Math.max(.01,gather)):across*.75;
+ // In a shuffle the lead boot lands wide, then comes under the hip.
+ // Give the inside boot room to recover without freezing it in place.
+ foot.x+=s*(1.03-.59*plant)*w*lateral*(1-blend);
+ const gather=Math.max(.01,s*foot.x-2.62-.55*lateral);
+ const opening=across*(.88-.26*blend);
+ foot.x+=s*across<0?-s*gather*Math.tanh(Math.abs(opening)/gather):opening;
  foot.z*=1-w*(.78-.47*lateral);
  foot.z+=along*w*forward+side*w*s*.48;
  const swap=4*p.theta+i*Math.PI;
@@ -94,10 +98,12 @@ function stride(i,p,plant,shift,load,side,forward,base){
  const pitch=burst?gait.pitch*(1-blend)+burst.toe*rad*blend:gait.pitch;
  const toe=w*(pitch*forward+.21*lateral*pass)+turnStep*.17;
  const bank=-side*w*(pass*.19+.085*gait.push);
- const bottom=Math.cos(toe)*(1.98*Math.cos(bank)+2.065*Math.abs(Math.sin(bank)))+
+ const bottom=Math.cos(toe)*(1.98*Math.cos(bank)+soleHalfWidth*Math.abs(Math.sin(bank)))+
    Math.sin(toe)*(toe<0?-2.3:3.96);
  foot.y=bottom+.02+lift;
- leg.position.set(s*1.94+shift,base-.56,-load);
+ // Rotate the hip sockets along with the belt. The feet stay on their
+ // existing world tracks as the pelvis turns over the loaded leg.
+ leg.position.set(s*1.94,-.56,0).applyQuaternion(hips.quaternion).add(hips.position);
  const dir=foot.sub(leg.position),d=Math.max(2.9,Math.min(a+b-.018,dir.length()));
  dir.normalize();
  const pole=vec(s*(.43-.28*w*ahead)+side*w*(.28+.42*pass),0,1);
@@ -111,12 +117,26 @@ function stride(i,p,plant,shift,load,side,forward,base){
  ankle.quaternion.copy(shinQ.invert()).multiply(quat().setFromEuler(
    new Euler(toe,s*(.18+.055*plant-w*(.13*ahead+.11*lateral))+side*w*(.24+.17*pass)+pivot,bank,'YXZ')));
 }
+// Cross both pistols in front of the chest. Stagger the elbows in
+// depth so the barrels overlap on screen without intersecting in 3D.
+function brace(i,up,lo,hand,guard,press,parry){
+ const s=i?1:-1,elbows=ease(guard*1.55);
+ const angle=(x,z)=>quat().setFromEuler(new Euler(x,0,z));
+ up.slerp(angle(-1.38-s*.215+.18*press-.32*parry,s*(.38+.20*press+.06*parry)),elbows);
+ lo.slerp(angle(-2.26+s*.22-.11*press+.16*parry,-s*(.52+.08*press-.26*parry)),elbows);
+ // Lead with the elbows and roll the outer pistol around its bore
+ // after the raised grip has cleared the mask.
+ const palm=angle(.47+.03*s+.10*press-.12*parry,s*(.73-.04*press-.57*parry));
+ if(i)palm.multiply(quat().setFromAxisAngle(vec(0,1,0),-2.3));
+ hand.slerp(palm,ease((guard-.3)/.7));
+}
 function perform(p){
  const {w,theta,phase,sprint,dash,time,travelX,travelY,pulses,shock}=p;
- const lift=ease(p.raise),plant=ease(p.raise*1.18);
+ const guard=p.guard?.weight||0,press=guard*(p.guard?.pulse||0),parry=p.guard?.perfect?press:0;
+ const lift=ease(p.raise),plant=Math.max(ease(p.raise*1.18),guard);
  const [r,l]=pulses,turn=(r[5]-l[5])*lift,load=(r[6]+l[6])*lift;
  const kick=(r[5]+l[5])*lift,weight=(r[6]-l[6])*lift;
- const {sway,drive,loadY,arm,twist}=bodyCurve(phase,sprint);
+ const {sway,drive,loadY,arm,twist,pelvis}=bodyCurve(phase,sprint);
  const roll=arm*w,stop=p.stop||0;
  const sn=Math.sin(theta),cs=Math.cos(theta);
  const side=travelX*cs-travelY*sn,forward=travelX*sn+travelY*cs;
@@ -124,16 +144,23 @@ function perform(p){
  const shift=.68*weight+sway*w*(1-.36*lift)+side*(w*.52+stop*.36)+dash*side*.53-.26*bank;
  const back=.48*load-(.32*w+drive*w+.38*stop)*forward;
  const base=11.81-.4*plant-.59*load+w*loadY*(1-.16*lift)-1.4*dash-.38*stop;
- hips.position.set(shift,base,-back);
- for(let i=0;i<2;i++)stride(i,p,plant,shift,back,side,forward,base);
+ // Resolve the impulse in body space. The legs still solve to their planted feet.
+ const hit=shock?.weight||0;
+ const across=hit*((shock?.x||0)*cs-(shock?.y||0)*sn);
+ const along=hit*((shock?.x||0)*sn+(shock?.y||0)*cs);
+ const sink=Math.max(0,shock?.drop||0);
+ hips.position.set(shift+.34*across,base-.72*sink-.6*guard-.6*press,-back+.29*along-.66*press);
+ hips.rotation.y=pelvis*w*forward*(1-.78*lift)*(1-dash);
+ for(let i=0;i<2;i++)stride(i,p,plant,side,forward);
  const wave=Math.sin(time*2.67)*(1-w);
  chest.position.set(0,.38-.19*plant+(.17-.074*plant)*wave,0);
- const lean=w*(.082+sprint*.118)*(1-.78*dash)+.18*dash+.036*stop;
- const hit=shock?.weight||0;
- chest.rotation.set(-.012+.137*plant+.012*wave+forward*lean-.108*kick-.102*hit,
-   -.048+.126*plant-.115*turn+twist*w*(1-.7*lift)*(.64+.36*forward)+.062*bank,
-   -.014+.021*plant+.007*wave-lean*side+.048*turn+.052*sway*w-.025*bank-hit*.105*(shock?.x||0));
- head.rotation.set(.033-.112*plant-.066*forward*w+.056*kick,
+ const lean=w*(.069+sprint*.173)*(1-.78*dash)+.18*dash+.036*stop;
+ chest.rotation.set(-.012+.137*plant+.012*wave+forward*lean-.108*kick+.15*along+.073*sink,
+   -.048+.126*plant-.115*turn+twist*w*(1-.7*lift)*(.64+.36*forward)+.062*bank+.085*across,
+   -.014+.021*plant+.007*wave-lean*side+.048*turn+.052*sway*w-.025*bank-.165*across);
+ chest.rotation.x+=.085*guard-.17*press+.24*parry;
+ chest.rotation.y-=.11*guard+.1*press-.32*parry;
+ head.rotation.set(.033-.112*plant-(.048+.082*sprint)*forward*w+.056*kick,
    -chest.rotation.y*.85,-chest.rotation.z*.82);
  updateScarf(model,p);
  raiseGuns(chest,arms,{pulses});
@@ -150,20 +177,35 @@ function perform(p){
    const armT=ease((p.raise-(i?0:.045))/(i?.935:.955));
    const arc=Math.sin(Math.PI*armT);
    up.slerp(up0,1-armT);lo.slerp(lo0,1-armT);hand.slerp(hand0,1-handT);
+   // The arm on the loaded side swings back. Keep both wrists quiet
+   // when aiming and use a shorter swing on side steps and back steps.
    const swing=(i?-1:1)*roll*(1-lift)*(.52+.48*forward)*(1-.75*dash);
+   const jog=w*(1-lift)*(1-dash)*(.38+.62*Math.max(0,forward));
+   const pump=jog*(.52+.48*sprint);
    const carry=(w+.38*dash)*(1-lift);
-   // On a lateral plant the outside knee passes close to the low pistol.
+   // On a lateral plant the outside knee passes close to the forearm.
    // Open the elbow and clear a lane before the foot comes through.
-   const clear=i?Math.max(0,side)*carry*(.62+.38*sprint):0;
-   up.premultiply(quat().setFromEuler(new Euler((i?.225:.144)*swing-.14*dash,(i?1:-1)*arc*.15,
-     (i?1:-1)*(arc*.14+(i?.205:.085)*carry)-bank*.046+.23*clear)));
-   lo.premultiply(quat().setFromEuler(new Euler((i?.185:.102)*swing-(i?.47*carry:.068*carry),
-     (i?1:-1)*arc*.11,-bank*.037+.16*clear)));
-   hand.premultiply(quat().setFromEuler(new Euler((i?-.61:.37+.09*sprint)*carry+.09*swing,0,i?-.12*carry:0)));
+   const clear=(i?Math.max(0,side):-Math.max(0,-side))*carry*(.62+.38*sprint);
+   up.premultiply(quat().setFromEuler(new Euler((i?.34:.38)*swing+(i?-.14:.34)*pump-.14*dash,(i?1:-1)*arc*.15,
+     (i?1:-1)*(arc*.14+(i?.205:.085)*carry)-bank*.046+(i?.23:.27)*clear)));
+   lo.premultiply(quat().setFromEuler(new Euler((i?.26:.185)*swing-(i?.47*carry:.068*carry)+(i?-.23:.80)*pump,
+     (i?1:-1)*arc*.11,-bank*.037+(i?.16:.12)*clear)));
+   hand.premultiply(quat().setFromEuler(new Euler((i?-.61:.37+.09*sprint)*carry+(i?-.18:.30)*pump+.11*swing,0,i?-.12*carry:0)));
+   // Only the flat costume uses a view-dependent wrist roll. The
+   // 3D grip follows the arm throughout the carry and the draw.
+   if(!p.reference&&!i&&handT<1){
+     const amount=(1-handT)*ease((sn+.1)/.85)*(.67-.22*w);
+     const axis=vec(sn*U,-V,-cs*U).applyQuaternion(chest.quaternion.clone().invert());
+     hand.premultiply(quat().setFromAxisAngle(axis,amount*Math.tanh(6*(.72*sn-cs))));
+   }
+   if(guard)brace(i,up,lo,hand,guard,press,parry);
    elbow.quaternion.copy(up).invert().multiply(lo);
    wrist.quaternion.copy(lo).invert().multiply(hand);
    for(const [piece,y] of slideParts[i])piece.position.y=y-.88*pulses[i][1]*lift;
  }
+ // Keep the chest in the solved world orientation. In particular the
+ // IK solver above uses that orientation to keep both barrels parallel.
+ chest.quaternion.premultiply(hips.quaternion.clone().invert());
  root.updateMatrixWorld(true);
  if(p.corr?.some(v=>v))correct(p);
 }
@@ -194,13 +236,15 @@ function makeFrame(p){
  const hd=p.headDir??p.d,dir=(10-hd)%8,face=['side','three','front','three','side','turn','back','turn'][hd];
  const coat=['profile','oblique','chest','oblique','profile','rear3','rear','rear3'][p.d];
  const ids=[coat,face,'sleeve','sleeve','gun','gun','scarf','leg','leg','belt'].map(s=>'b_'+s);
+ const layers=p.reference?ids.map((id,z)=>({id,z,at:hip,flip:1,r:0,sx:1,sy:1})):costume(p,model,project,blades);
  const stamp=(parts,grid,pix,raised,pick)=>{
+   if(!p.reference)return paint(layers,parts,grid,pix,raised,pick);
    // A pose may be cached by the editor or a dash afterimage. Only reuse
    // joint matrices when no other actor has been posed in between.
    if(last!==p){perform(p);last=p}
    syncMesh(true,true);
    const {w,h,out,ids:mask}=render(a/rad,tilt,'mixed',1,false,{dir,parts,passing:p.passing,
-     aligned:p.raise>=.86&&blades.every(g=>!g.aimOffset&&g.scale===1&&g.depth==='auto'),pitch:p.pitch,blades});
+     aligned:!p.guard?.weight&&p.raise>=.86&&blades.every(g=>!g.aimOffset&&g.scale===1&&g.depth==='auto'),pitch:p.pitch,blades});
    const {O,B,W,H}=grid;
    for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k++){
      if(!out[k*4+3])continue;
@@ -215,7 +259,7 @@ function makeFrame(p){
  last=p;
  return {bones,hip,neck,pair,blades,head:hd,bearing:(10-a/(45*rad))%8,tail:[],two:0,drawn:true,
    scarfTip:xy(scarf,...scarf.userData.tip.toArray()),
-   nativeRoll:0,tilt:neck[0]-hip[0],layers:ids.map((id,z)=>({id,z,at:hip,flip:1,r:0,sx:1,sy:1})),stamp};
+   nativeRoll:0,tilt:neck[0]-hip[0],layers,bodyStyle:p.reference?'C06':'pixel',stamp};
 }
 let last;
 export function solve(p){

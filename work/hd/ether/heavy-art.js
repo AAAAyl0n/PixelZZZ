@@ -52,7 +52,7 @@ const HeavyArt=(()=>{
  // The pressure front is carried by the grass. Only broken glints of
  // air and a few lifted, tumbling blades are drawn above that surface.
  function pressure(g,s,fx){
-   const {depth,delay,duration}=HammerField.ring;
+   const {delay,duration}=HammerField.ring,depth=s.waveDepth;
    const t=s.age-delay;
    if(!fx||t<0||t>Math.max(HammerField.ring.fadeEnd,duration+.35))return;
    const {pt,line}=floorTile;
@@ -171,5 +171,21 @@ const HeavyArt=(()=>{
    }
    gemTile.blit(g,p.x,p.y,fade*opacity,fx?(.88+.12*clamp(1-t/.16))*fade:0)
  }
- return {floor,crystal}
+ // Wind drawn into the attacker identifies a charged strike even when
+ // the optional range overlay is off. Never outline the landing area here.
+ function gather(g,v){
+   const u=v.time/v.spec.start;
+   if(u<.21||u>=1)return;
+   floorTile??=layer(144,114,72,57);
+   floorTile.clear();
+   for(let i=0;i<16;i++){
+     const k=((u-.21)*2.7+i*.37)%1;
+     const sign=i%2?1:-1,x=sign*(28-21*k),y=-8-i%7*3-8*k;
+     const a=.83*Math.sin(Math.PI*k);
+     floorTile.line(x,y,x+sign*(1+i%4),y+1,'mist',a);
+     floorTile.pt(x,y+1,'d',a*.6)
+   }
+   floorTile.blit(g,v.x,v.y-(v.lift||0))
+ }
+ return {floor,crystal,gather}
 })();

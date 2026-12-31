@@ -1,0 +1,86 @@
+/* Keep the canvas at its measured size beneath either side panel. */
+#panes{display:none}
+@media (max-width:760px),(max-height:500px){
+ :host{grid-template-rows:var(--bar) 42px minmax(0,1fr);overflow:hidden}
+ header{padding:0 10px;gap:6px}
+ #state,.end i{display:none}
+ #file,#toGame{padding:0 7px;font-size:12px}
+ .end{gap:4px}
+ #panes{display:flex;gap:6px;justify-content:center;align-items:center;border-bottom:1px solid var(--edge);padding:0 8px}
+ #panes button{height:30px;flex:1;max-width:142px;font-size:12px}
+ :host(.animating) #panes .artPane,:host(:not(.animating)) #panes .motionPane{display:none}
+ .workspace,#motionPanel{width:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);isolation:isolate}
+ #middle,.motionMain,#left,#right,#motionPanel aside{grid-area:1/1;min-width:0}
+ #left,#right,#motionPanel aside{visibility:hidden;z-index:1;border:none}
+ #left,#motionPanel .library{background:var(--rail)}
+ #right,#motionPanel .inspector{background:white}
+ :host([data-pane="left"]) :is(#left,.library),:host([data-pane="right"]) :is(#right,.inspector){visibility:visible}
+ :host(:not([data-pane="center"])) :is(#middle,.motionMain){visibility:hidden}
+ .pad,#motionPanel aside{padding:14px}
+ #motionPanel .inspector{padding-top:0}
+ #preview{max-width:280px;aspect-ratio:1.55}
+ #swatches{grid-template-columns:repeat(auto-fill,minmax(34px,1fr))}
+ #mDirections canvas{width:52px;height:52px}
+ #middle{grid-template-rows:42px minmax(0,1fr) 74px}
+ #dirs{gap:0;padding:3px 5px}
+ #dirs button{height:62px;min-width:0;font-size:11px}
+ #dirs canvas{width:min(32px,10vw);height:auto}
+ #tools,#mTools,.motionTime>.row:first-child{overflow-x:auto;scrollbar-width:thin;flex-wrap:nowrap}
+ #tools{justify-content:safe center;padding-inline:6px;gap:2px}
+ #tools button{flex:none;width:30px}
+ #tools svg{width:17px;height:17px}
+ #stage{grid-template-rows:42px minmax(0,1fr) 28px}
+ .bar{padding:0 8px}
+ .bar b{font-size:12px}
+ #mTools>*{flex-shrink:0}
+ .motionMain{grid-template-rows:42px minmax(0,1fr) auto}
+ #motionPanel .motionTime{grid-template-rows:auto 70px auto;gap:4px;padding:6px}
+ #motionPanel .motionTime>.row:first-child{flex-wrap:wrap;row-gap:4px}
+ #motionPanel .motionTime .marks{overflow-x:auto}
+ #motionPanel #mTip{font-size:10px}
+}
+@media(max-width:600px){
+ #mBoard #mBadge{top:5px;left:6px}
+ #motionPanel #mTools{gap:0}
+ #motionPanel #mTools button{padding:0 5px}
+ #motionPanel .motionTime .marks:has(#mJoins:not([hidden])){display:flex;flex-wrap:wrap;gap:2px}
+ .marks span{margin:0}
+ #mOpeners{margin-left:0}
+}
+@media(max-width:380px){
+ #resize{font-size:11px}#size{display:none}
+ #motionPanel #mTip{display:none}
+ #toGame,#file{padding-inline:5px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ :host{grid-template-rows:var(--bar) 34px minmax(0,1fr)}
+ #middle{grid-template-rows:32px minmax(0,1fr) 42px}
+ #dirs button{height:36px;flex-direction:row}
+ #dirs canvas{width:24px}
+ .motionMain{grid-template-rows:32px minmax(0,1fr) auto}
+ #motionPanel .motionTime{grid-template-rows:auto 42px auto;gap:2px;padding:3px 6px}
+ #mTip,#mBadge,.bar.status{display:none}
+ #stage{grid-template-rows:34px minmax(0,1fr)}
+}
+@media(max-width:450px){
+ #motionPanel .motionTime>.row:first-child{justify-content:center;column-gap:5px}
+ .motionTime>.row:first-child .spacer{flex:0 0 100%;height:0}
+ #motionPanel .motionTime>.row:first-child :is(#mInsert,#mKey,#mDelete){flex:1}
+ #mTime{margin-left:auto}
+}
+
+@media(max-width:1024px) and (orientation:portrait){
+ :host{grid-template-rows:minmax(0,1fr)}
+ header{position:absolute;right:0;top:0;border-bottom:none;padding:0 10px 0 0}
+ .crumb{display:none}
+}
+@media(max-width:760px) and (orientation:portrait){
+ :host{grid-template-rows:40px minmax(0,1fr)}
+}
+@media(max-width:580px) and (orientation:landscape){
+ .crumb #chevron,.crumb strong{display:none}
+}
+@media(max-width:380px) and (orientation:portrait){
+ header{padding-right:6px}
+ #toGame,#file{height:30px}
+}

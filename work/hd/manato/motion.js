@@ -243,7 +243,8 @@ function manatoFrame({put,bone,pair,hip,chest,neck,head,torso,tilt,run,stride,be
  const edge=edgeRoll<0?-1:1;
  const flat=Math.abs(edgeRoll)<.28;
  const length=Math.hypot(main[2],main[3]);
- const bend=attack?steelFlex(d,move,at,f,length):0;
+ // Carry the loaded blade's curve through the first frames of a block.
+ const bend=attack?steelFlex(d,move,at,f,length):(entry?.guardFlex||0)*incoming;
  const size=swordAxisScale(length)*(1-.0011*bend*bend);
  const rearHead=id==='back'||id==='north';
  const viewLoad=rearHead?smooth((1-Math.abs(mod8(facing)-6.5))/.48):0;

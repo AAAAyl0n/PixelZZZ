@@ -19,13 +19,21 @@ function inject(rig){
  // weapon keep their original constraints during a pressure hit.
  sub("poseF,pulse=0,entry=null})=>{","poseF,pulse=0,entry=null,shock=null})=>{");
  sub(' const tilt=run?lean:lean*dx;',` const stagger=shock?shock.weight:0;
- if(shock){
+ if(shock&&!shock.local){
+   const along=shock.x*dx+shock.y*dy,across=shock.y*dx-shock.x*dy;
    y+=shock.drop;
    x+=shock.x*stagger*.62;
-   nod+=shock.y*stagger*.72;
+   nod+=(shock.y*.65+along*.42)*stagger;
+   twist+=across*stagger*.32;
    drag-=shock.x*stagger*11
  }
- const tilt=(run?lean:lean*dx)+(shock?shock.x*stagger*1.62:0);`);
+ const tilt=(run?lean:lean*dx)+(shock&&!shock.local?shock.x*stagger*1.62:0);`);
+ // A braced blow only jars the head. Do not move the sword sockets.
+ sub(' const roots=[[4,-1]',` if(shock?.local){
+   neck[0]+=shock.x*stagger*1.9;
+   neck[1]+=shock.y*stagger*1.45+shock.drop*.32
+ }
+ const roots=[[4,-1]`);
  const sword=read('silver/stroke.js');
  sub('const guards=[',`const hasSilver=()=>Parts.front.variant==='silver';
 ${sword}
@@ -403,7 +411,6 @@ function impact(t,d,w,no=1,double=false,cold=isSilverHero()&&hero.move===2){
  mark('foe[1]-101-i*13',"foe[1]-(Rival.form==='heavy'?156:125)-i*13");
  mark('function shadow(c,x,y,k=1){','function shadow(c,x,y,k=1,width=1){');
  mark("c.translate(Math.round(x),Math.round(y));c.fillStyle='#21171b';","c.translate(Math.round(x),Math.round(y));c.scale(width,1);c.fillStyle='#21171b';");
- mark('fwd<range&&Math.abs(lat)<(shape===1?35:shape===3?61:49)+fwd*.06', "fwd<range+(Rival.form==='heavy'?11:0)&&Math.abs(lat)<(shape===1?35:shape===3?61:49)+fwd*.06+(Rival.form==='heavy'?6:0)");
  mark('function bound(a){',"function bound(a){\n const clearance=Rival.form==='heavy'?66:55;");
  mark('if(l<=.01){a.x=foe[0]-vx(a.d)*55;a.y=foe[1]-vy(a.d)*40.7}','if(l<=.01){a.x=foe[0]-vx(a.d)*clearance;a.y=foe[1]-vy(a.d)*clearance*.74}');
  mark('else if(l<55){a.x=foe[0]+ex/l*55;a.y=foe[1]+ey/l*40.7}', 'else if(l<clearance){a.x=foe[0]+ex/l*clearance;a.y=foe[1]+ey/l*clearance*.74}');
@@ -412,7 +419,6 @@ function impact(t,d,w,no=1,double=false,cold=isSilverHero()&&hero.move===2){
 function buildBase(page=require('./template.cjs')()){
  const rig=read('rig.js');assert(page.includes(rig));
  let html=theme(page.replace(read('kit/parts.json'),()=>JSON.stringify(base)).replace(rig,()=>inject(rig)));
- html=html.replace('<button class="icon" id="audio"', '<button id="identity" title="切换角色 C"><canvas width="32" height="32"></canvas><span></span><kbd>C</kbd></button><button class="icon" id="audio"');
  const hook='window.arenaReady=Promise.all([';
  assert(html.includes(hook));
  html=html.replace(hook,()=>read('silver/roster.js').replace('/*PALETTE*/',()=>JSON.stringify(delta))+'\n'+hook);

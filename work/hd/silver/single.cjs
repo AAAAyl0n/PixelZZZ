@@ -43,10 +43,10 @@ function silverCues(from,to){
   for(const pass of [0,1]){
     let start=.48+pass*silverPass();
     for(const seq of Hero.stages[0]){
-      for(const [h] of seq.contacts){
-        const due=start+h/60,draw=start+Math.max(.03,h-2.45)/60;
-        if(from<draw&&to>=draw)sound('steel');
-        if(from<due&&to>=due)impact(clock,pass?4:0,0,hits,false,seq.kind==='riposte');
+      for(const [i,[h]] of seq.contacts.entries()){
+        const due=start+h/60,draw=start+windFrame(seq,i)/60;
+        if(from<draw&&to>=draw)weaponAir(seq,i,seq.heavy?2:0);
+        if(from<due&&to>=due)impact(clock,pass?4:0,0,hits,false,seq.kind==='riposte',null,i,null,seq);
       }
       start+=seq.link/60;
     }

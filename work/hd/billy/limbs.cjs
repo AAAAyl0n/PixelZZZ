@@ -1,101 +1,186 @@
-// Billy's unlit indexed colours. Pistols point along local +X.
+// New costume for the projected rig. These are native texels, never a
+// capture of the mesh. Keep the old slot sizes for sparse editor records.
 'use strict';
-const ink={'.':0,K:0x181622,k:0x282632,d:0x393846,f:0x555563,
- n:0x818596,i:0xbbc4cd,h:0xeef1ed,w:0xfffbf4,
- a:0x6f1e2b,b:0xa42832,r:0xd83b37,R:0xf55b45,H:0xff9666,
- g:0x855b38,G:0xf6be53,y:0xffda40,m:0x822132,
- A:0x52132a,B:0x9f1130,C:0xdc1b34,F:0xff3a40,T:0xff8158};
+const colors={
+ '.':0,'#':0x171521,k:0x262434,d:0x413e51,g:0x635e74,
+ m:0x85869b,l:0xb8c1d2,w:0xe9e9ef,W:0xfffaf0,
+ a:0x651b37,b:0x9d2037,r:0xd42b3b,R:0xf24640,H:0xff8060,
+ o:0xf49c3d,y:0xffda76
+};
 const parts={};
-function sprite(name,x,y,rows){
- const lines=rows.trim().split(/\s+/),w=Math.max(...lines.map(l=>l.length));
- const v=[...lines.map(l=>l.padEnd(w,'.')).join('')].map(c=>{
-   if(ink[c]==null)throw Error(name+' '+c);
-   return ink[c];
- });
- parts['b_'+name]={w,h:lines.length,p:[x,y],v};
+function draw(id,x,y,...rows){
+ const w=rows[0].length;
+ if(!rows.every(row=>row.length===w&&[...row].every(c=>Object.hasOwn(colors,c))))
+   throw Error('Invalid pixel row in '+id);
+ parts['b_'+id]={w,h:rows.length,p:[x,y],v:[...rows.join('')].map(c=>colors[c])};
 }
-sprite('leg',2,1,`
-.KKK.
-KdffK
-KddkK
-KddkK
-KkdkK
-KkkkK
-.KKK.
-`);
-sprite('boot',2,2,`
-.KKK..
-KkbrK.
-KdfdnK
-KkkkdK
-KniihK
-.KKKK.
-`);
-sprite('shoe',2,2,`
-.KKK....
-KbrdK...
-KkkdfK..
-KkkkddKK
-KnniiihK
-.KKKKKK.
-`);
-sprite('heel',2,2,`
-.KKK.
-KdbrK
-KkrbK
-KdkdK
-KniiK
-.KKK.
-`);
-// Keep the seam independent of the foreshortened straight sleeve.
-sprite('shoulder',3,2,`
-..aaa.
-.KRHRa
-KrRRrb
-Kbrrb.
-.Kam..
-`);
-sprite('wrap',5,1,`
-.AAABBBBAA.
-ABFTFFFFFCA
-.ACCBCCBAA.
-..AABBAA...
-`);
-// Local +X runs from the knot to the notched tail.
-sprite('scarf',0,2,`
-..AAAAAAAAAAA..
-AAFFFFCCFwTFFA.
-ACCCCBBCCGCCA..
-ABBBBCCBBGCBAA.
-.AAAAAAAAAAAABA
-`);
-sprite('sleeve',2,1,`
-.KKK.
-KrRRK
-KrrbK
-Kbbra
-KabRK
-KrrbK
-.KKK.
-`);
-sprite('glove',2,1,`
-.KKK.
-KrRaK
-KrrbK
-KihhK
-KndkK
-.KdkK
-.KKK.
-`);
-// Offset top sight, slab silver slide, inset red receiver and brass pin.
-sprite('gun',2,2,`
-..K.......KK.
-KKKKKKKKKKKKK
-KrRiinnnfffnK
-KddkKKKKKKKKK
-.KGKkK.......
-.KdkK........
-.KkK.........
-..K..........
-`);
+// A short, open racing jacket. Keep a single light shape across the
+// sternum, two notched lapels and a dark waist break at every angle.
+draw('chest',6,10,
+ '...#######...',
+ '.##ra###ar##.',
+ '#RRRr#d#rRRR#',
+ '#rRkrlylrkRr#',
+ '#rr#rwWwr#rr#',
+ '.#r#bwWwb#r#.',
+ '.#rbgwwlgbb#.',
+ '.#rb#llm#br#.',
+ '.#b#a#gg#a##.',
+ '..#kkdgdkk#..',
+ '...#######...');
+draw('oblique',5,10,
+ '..#######..',
+ '.#rra##ab#.',
+ '#RRRrk#rRr#',
+ '#Rrkr#oykr#',
+ '#rr#ryWWr#.',
+ '#rr#blWWb#.',
+ '.#rbbwwlb#.',
+ '.#ra#llm#..',
+ '.#b#kkgm#..',
+ '..#kkddk#..',
+ '...#####...');
+draw('profile',5,10,
+ '..######...',
+ '.#rrbabr#..',
+ '.#HRRrrbr#.',
+ '#RRrkr#ro#.',
+ '#Rrb#r#rw#.',
+ '#rrb#b#bl#.',
+ '.#bb#brbm#.',
+ '.#ra#bbg#..',
+ '.#bk#kkg#..',
+ '..#dkkdk#..',
+ '...#####...');
+draw('rear3',5,10,
+ '..######...',
+ '.#bbbbbrr#.',
+ '#rRRRRrrRr#',
+ '#RRrrrbrbr#',
+ '#rrwrrr#rr#',
+ '#brlwwr#rb#',
+ '.#brlrr#bb#',
+ '.#brrrrba#.',
+ '.#aabbba#..',
+ '..#kkkkk#..',
+ '...#####...');
+draw('rear',6,10,
+ '...#######...',
+ '.##bbaaabb##.',
+ '#rRRRRRRRRRr#',
+ '#RrrrrrrrrrR#',
+ '#brwrrwrrwrb#',
+ '.#rlwwwwwlr#.',
+ '.#brlwwwlrb#.',
+ '.#brrrlrrrb#.',
+ '.#abrrrrrba#.',
+ '..#aabbbba#..',
+ '...#######...');
+draw('wrap',5,1,
+ '.#########.',
+ '#bRRRrrbrb#',
+ '.#brrrbbb#.',
+ '..##aaa##..');
+draw('scarf',0,2,
+ '#######........',
+ 'RRRRRrr######..',
+ 'rrrrrrrrrrroy##',
+ 'bbbbbbrrrrroyb#',
+ '.#############.');
+draw('belt',5,1,
+ '.#########.',
+ '#ddgkyokgd#',
+ '.#########.');
+draw('strap',4,1,
+ '.#######.',
+ '#gddkkdg#',
+ '.#######.');
+draw('flap',2,0,
+ '.###.',
+ '.#rb#',
+ '#rrb#',
+ '#rb#.',
+ '#bb#.',
+ '#b#..',
+ '##...');
+// The elbow, cuff and folded fingers overlap instead of stretching a
+// complete arm texture. Keep the warm stripe above the black sleeve.
+draw('shoulder',3,2,
+ '.####.',
+ '#HRRr#',
+ '#RRRr#',
+ '#rrrb#',
+ '.#bb#.');
+draw('sleeve',2,1,
+ '.###.',
+ '#rRr#',
+ '#rRr#',
+ '#rRr#',
+ '#blo#',
+ '#brb#',
+ '.###.');
+draw('glove',2,1,
+ '.###.',
+ '#brr#',
+ '#brb#',
+ '#kkk#',
+ '#gdk#',
+ '#mll#',
+ '.###.');
+draw('grip',2,2,
+ '.###.',
+ '#mlg#',
+ '#wmd#',
+ '#dkk#',
+ '.###.');
+// Tapered dark trousers. The knee and red ankle strap stay legible even
+// with a foreshortened shin. A flat sole ties the shoes to the ground.
+draw('leg',2,1,
+ '.###.',
+ '#ddk#',
+ '#ddk#',
+ '#ddk#',
+ '#gdk#',
+ '#kkk#',
+ '.###.');
+draw('shin',2,1,
+ '.###.',
+ '#gdk#',
+ '#ddk#',
+ '#gdk#',
+ '#brr#',
+ '#kkk#',
+ '.###.');
+draw('boot',2,2,
+ '.###..',
+ '#rrbk#',
+ '#dddk#',
+ '#llwm#',
+ '#wwwl#',
+ '.####.');
+draw('shoe',2,2,
+ '.###....',
+ '#brb#...',
+ '#kddm##.',
+ '#gllwwl#',
+ '#mllwwl#',
+ '.######.');
+draw('heel',2,2,
+ '.###.',
+ '#brb#',
+ '#kkk#',
+ '#ggk#',
+ '#lwl#',
+ '.###.');
+// Socket at (2,2), muzzle at (12,2). Color strips are drawn along the
+// slide so the top edge remains readable at near-vertical aim angles.
+draw('gun',2,2,
+ '.###.....##..',
+ '#rr##########',
+ '#browwllwwlm#',
+ '.#dkgdggggdk#',
+ '.#kk########.',
+ '.#dk#........',
+ '#gd#.........',
+ '.##..........');
 module.exports=parts;

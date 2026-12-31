@@ -19,7 +19,7 @@
  }
  function setBusy(busy){
    loadingBackup=busy;
-   host.inert=busy;
+   host.inert=rail.inert=busy;
  }
  const space=location.protocol==='file:'?location.pathname:'arena';
  const keyFor=id=>space+'/stack/'+id[0];
@@ -185,4 +185,4 @@
  $('import').onclick=()=>{$('file').value='';$('file').click()};
  $('file').onchange=e=>{const file=e.target.files[0];if(file)loadBackup(file)};
  $('recover').onclick=()=>loadBackup(null);
- openHistory();
+ const historyReady=openHistory();

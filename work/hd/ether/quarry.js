@@ -1,0 +1,146 @@
+// Training pillars use the same ground coordinates for movement and attacks.
+const Quarry=(()=>{
+ const {depth,delta,dist,point}=EtherMoves;
+ const layout=[[168,180],[700,150],[628,561],[306,341],[964,345]];
+ let pillars=[],active=false,bursts=[];
+ function reset(on){
+   active=on;bursts=[];
+   pillars=on?layout.map(([x,y],id)=>{
+     const {radius,height}=PillarArt.dimensions(id);
+     return {x,y,id,radius,height,hp:6,maxHp:6,flash:0,age:0,angle:0,stone:true}
+   }):[]
+ }
+ function damage(p,n,angle){
+   if(!p.hp)return;
+   p.hp=Math.max(0,p.hp-n);p.flash=1;p.angle=angle;
+   if(!p.hp)sound('stoneFall',p.x);
+   else sound('stoneChip',p.x,1.06-.025*p.hp,n===1?.65:1)
+ }
+ // First entry on a directed segment, including tangencies and contact
+ // starts. A departing actor must be free to move away from a surface.
+ function entry(a,p,c,b,r){
+   const {x,y}=delta(a,p),along=x*c+y*b,side=x*b-y*c;
+   if(along<=0||Math.abs(side)>r)return Infinity;
+   return Math.max(0,along-Math.sqrt(Math.max(0,r*r-side*side)))
+ }
+ const bodyRadius=v=>v===hero?19:v.form==='heavy'?35:26;
+ function trace(v,angle,length,size=bodyRadius(v)){
+   const c=Math.cos(angle),b=Math.sin(angle);
+   let stop=Infinity,stone=null;
+   for(const p of pillars)if(p.hp&&(v.lift||0)<p.height){
+     const t=entry(v,p,c,b,size+p.radius);
+     if(t<stop){stop=t;stone=p}
+   }
+   return {length:Math.max(0,Math.min(length,stop)),blocked:stop<=length,stone:stop<=length?stone:null}
+ }
+ function constrain(v){
+   if(!pillars.length)return;
+   const radius=bodyRadius(v);
+   for(const p of pillars)if(p.hp&&(v.lift||0)<p.height){
+     const d=dist(v,p),size=p.radius+radius;
+     if(d<size){
+       const a=d>1e-6?Math.atan2((v.y-p.y)/depth,v.x-p.x):Math.PI;
+       Object.assign(v,point(p,a,size))
+     }
+   }
+ }
+ // Test the entire segment before applying a dodge. Actors are intentionally
+ // absent from this sweep, so the dash still passes through opponents.
+ function dash(a,from){
+   if(!pillars.length)return;
+   const {x,y}=delta(from,a),len=Math.hypot(x,y);
+   if(!len)return;
+   const angle=Math.atan2(y,x),path=trace(from,angle,len,bodyRadius(a));
+   if(path.stone)Object.assign(a,point(from,angle,path.length))
+ }
+ function obstructed(a,p,objects=pillars,size=0){
+   if(!objects.length)return false;
+   const d=delta(a,p),r=Math.hypot(d.x,d.y);
+   return r>0&&objects.some(q=>q.hp&&q!==p&&entry(a,q,d.x/r,d.y/r,q.radius+size)<r)
+ }
+ // Pick a tangent on the same side until the waypoint is clear. Keep
+ // attacking through cover a deliberate option for the shoulder rush.
+ function steer(v,q){
+   if(!pillars.length)return q;
+   const d=delta(v,q),r=Math.hypot(d.x,d.y);
+   if(r<1)return q;
+   const a=Math.atan2(d.y,d.x),size=bodyRadius(v)+1;
+   const p=trace(v,a,r,size).stone;
+   if(!p){v.detour=null;return q}
+   if(v.detour?.stone!==p){
+     const side=Math.sign(Math.cos(a)*(v.y-p.y)/depth-Math.sin(a)*(v.x-p.x))||1;
+     v.detour={stone:p,side}
+   }
+   const angle=Math.atan2((p.y-v.y)/depth,p.x-v.x);
+   const offset=Math.asin(cap((p.radius+size+3)/dist(v,p)))+.035;
+   return point(v,angle+offset*v.detour.side,45)
+ }
+ function slash(a,dir0,range,shape,weapon){
+   if(!active)return;
+   for(const p of pillars)if(p.hp){
+     const {x,y}=delta(a,p),fwd=x*vx(dir0)+y*vy(dir0),lat=y*vx(dir0)-x*vy(dir0);
+     const box=meleeBounds(shape,range,false,p.radius);
+     if(box.contains(fwd,lat,a.attack?.heavy)&&!obstructed(a,p)){
+       damage(p,weapon===2?3:2,dir0*Math.PI/4)
+     }
+   }
+ }
+ function smash(o,r,n){
+   for(const p of pillars)if(p.hp&&dist(p,o)<=r+p.radius)
+     damage(p,n,Math.atan2((p.y-o.y)/depth,p.x-o.x))
+ }
+ function iron(v,prev,dt,old){
+   const s=v.spec;
+   if(!active||prev>s.end||prev+dt<s.start)return;
+   // Expand the swept fist by this pillar's footprint without changing
+   // the shared attack radius or its contact with the player.
+   const fist={x:v.x,y:v.y,facing:v.facing,angle:v.angle,hit:v.hit,spec:{...s}};
+   for(const p of pillars)if(p.hp&&!v.stones.has(p.id)){
+     fist.spec.radius=s.radius+p.radius;
+     if(!EtherMoves.contact(fist,prev,dt,old,p,p))continue;
+     v.stones.add(p.id);damage(p,s.id==='jab'?2:4,v.angle)
+   }
+ }
+ function collapse(v){
+   bursts.push({x:v.x,y:v.y,owner:v.slot,t:0});
+   sound('surge',v.x,.72,.84);sound('glint',v.x,.68,.64,.05)
+ }
+ function tick(dt,attract){
+   for(const p of pillars){
+     p.flash=cap(p.flash-dt/.14);
+     if(!p.hp)p.age+=dt
+   }
+   for(const s of bursts){
+     const prev=s.t;s.t+=dt;
+     const reach=EtherMoves.moves.gravity.pull;
+     attract(s,reach,238*(ease(s.t/.30)-ease(prev/.30)),true)
+   }
+   if(bursts.length)bursts=bursts.filter(s=>s.t<.36)
+ }
+ function ground(g){
+   if(!active)return;
+   g.save();
+   if(fxOn)for(const s of bursts){
+     const k=s.t/.36;
+     g.globalAlpha=Math.sin(k*Math.PI);
+     for(let i=0;i<34;i++){
+       const a=i*2.4,d=EtherMoves.moves.gravity.pull*(1-ease(k))*(.6+.4*(i%6)/5);
+       const p=point(s,a,d),q=point(s,a,d+18*(1-k));
+       g.beginPath();g.moveTo(p.x,p.y-20*k);g.lineTo(q.x,q.y-20*k);
+       g.strokeStyle=i%2?'#ecdcff':'#9161f4';g.lineWidth=2;g.stroke()
+     }
+   }
+   g.restore()
+ }
+ function actors(list,units){
+   for(const p of pillars)list.push({x:p.x,y:p.y,draw:()=>{
+     g.save();
+     if(p.hp&&[hero,...units].some(a=>a.hp!==0&&a.y<p.y&&p.y-a.y<p.height+4&&Math.abs(p.x-a.x)<p.radius+(a.form==='heavy'?43:26)))
+       g.globalAlpha*=.48;
+     PillarArt.draw(g,p);g.restore()
+   }})
+ }
+ return {get pillars(){return pillars},get active(){return active},get bursts(){return bursts},
+   get solids(){return pillars},
+   bodyRadius,reset,damage,entry,trace,constrain,obstructed,dash,steer,slash,smash,iron,tick,collapse,ground,actors}
+})();
