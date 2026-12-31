@@ -322,7 +322,7 @@ const EtherRanges=(()=>{
    c.globalAlpha=live?1-ease((age-4)/3):.85;
    c.lineJoin='round';c.lineCap='round';
    c.save();c.translate(origin.x,origin.y);c.scale(1,depth);
-   for(const stone of live?last.stones:Quarry.pillars)if(live||stone.hp)clipCover(c,origin,stone);
+   for(const stone of live?last.stones:Quarry.pillars)if(live||stone.hp&&stone.height)clipCover(c,origin,stone);
    c.rotate(origin.d*pi/4);
    function outline(large,color){
      const {reach,corner,halfAt,arcAngle}=meleeBounds(shape,range,large);

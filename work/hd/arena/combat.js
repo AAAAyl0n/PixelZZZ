@@ -221,7 +221,7 @@ function advanceStrike(a,md,dt){
    // Record the exact pose and target centres before recoil or a broken
    // pillar changes the scene. A miss has a contact frame too.
    if(seq.heavy)a.lastCut={x:a.x,y:a.y,d:dir0,i,t,targets:[],
-     stones:Quarry.pillars.filter(p=>p.hp)};
+     stones:Quarry.pillars.filter(p=>p.hp&&p.height)};
    for(const target of Duel.targets()){
      const {x,y}=EtherMoves.delta(a,target),fwd=x*vx(dir0)+y*vy(dir0),lat=y*vx(dir0)-x*vy(dir0);
      const big=(target.form??Rival.form)==='heavy';

@@ -5,7 +5,7 @@
    document.head.append(manifest)
  }
  const phone=matchMedia('(pointer:coarse) and (max-width:600px), (pointer:coarse) and (max-height:600px)');
- if(!phone.matches)return;
+ const mobile=phone.matches;
  const portrait=matchMedia('(orientation:portrait)'),prompt=$('phoneStart'),leave=$('leaveArena');
  const result=$('phoneResult');
  const root=document.documentElement,roster=$('phoneRoster'),soundButton=$('phoneSound');
@@ -31,14 +31,22 @@
    prompt.classList.toggle('selecting',!portrait.matches);
    $('homeHint').hidden=!iPhone||standalone||!portrait.matches||playing()
  }
- Duel.onChallengeEnd=({won,wave,total,seconds,kills})=>{
-   const card=roster.querySelector('[data-choice="'+Parts.front.variant+'"]');
+ let challenge='a';
+ function chooseMode(id){
+   challenge=id;
+   for(const button of $('phoneModes').children)button.setAttribute('aria-pressed',String(button.dataset.challenge===id))
+ }
+ Duel.onChallengeEnd=({simulation,won,wave,total,seconds,kills,pickedUp})=>{
+   const id=Parts.front.variant,heavy=simulation==='b';
+   const member=$('members').querySelector('[data-hero="'+id+'"]');
    const art=$('resultHero');
-   art.dataset.choice=card.dataset.choice;
-   art.replaceChildren(card.querySelector('img').cloneNode(),card.querySelector('span').cloneNode(true));
+   art.dataset.choice=id;
+   art.replaceChildren(CombatHUD.portraits[id].cloneNode(),member.querySelector('span').cloneNode(true));
+   chooseMode(simulation);
    result.classList.toggle('lost',!won);
-   $('resultTitle').textContent=won?'挑战胜利':'挑战失败';
-   $('resultWave').textContent=wave+' / '+total;
+   $('resultTitle').textContent=heavy?'重型循环结束':won?'挑战胜利':'挑战失败';
+   $('resultMetric').textContent=heavy?'拾取汉堡':'到达波次';
+   $('resultWave').textContent=heavy?pickedUp:wave+' / '+total;
    $('resultKills').textContent=kills;
    const pad=n=>String(n).padStart(2,'0');
    $('resultTime').textContent=pad(Math.floor(seconds/60))+':'+pad(seconds%60);
@@ -47,7 +55,8 @@
  };
  $('retryChallenge').onclick=()=>{
    result.close();
-   Duel.startChallenge();
+   Duel.startChallenge(challenge);
+   if(!mobile)return;
    enter();
    layout()
  };
@@ -55,6 +64,7 @@
    result.close();
    soundButton.setAttribute('aria-pressed',String(soundOn));
    $('freePlay').click();
+   if(!mobile)return;
    choosing=true;
    layout();
    if(!prompt.open)prompt.showModal()
@@ -62,6 +72,12 @@
  result.oncancel=e=>{e.preventDefault();$('chooseAgain').click()};
  // Keep keyboard shortcuts from changing the finished run behind the modal.
  result.onkeydown=e=>e.stopPropagation();
+ if(!mobile){
+   $('chooseAgain').textContent='返回自由试招';
+   return
+ }
+ chooseMode(new URLSearchParams(location.search).get('duel')==='b'?'b':'a');
+ for(const button of $('phoneModes').children)button.onclick=()=>chooseMode(button.dataset.challenge);
  function reset(){
    root.classList.remove('playingWide');
    leave.hidden=true;
@@ -92,7 +108,7 @@
        if(portrait.matches||!choosing)return;
        choosing=false;
        Wardrobe.select(id);
-       Duel.startChallenge();
+       Duel.startChallenge(challenge);
        // Unlock audio and fullscreen together in the character tap.
        audioEnable(soundButton.getAttribute('aria-pressed')==='true');
        enter()

@@ -914,7 +914,14 @@ function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null
  const jump=heavy&&act==='attack'&&motion?.id==='leap'?leapPose(motion):null;
  const approach=heavy&&act==='attack'&&motion?.id==='stride'?stridePose(motion):null;
  const ground=act==='attack'&&(!motion||motion.id==='slam'||motion.id==='hammer');
- const legs=jump||approach||(ground?hammerPose(motion,phase,heavy):null);
+ // Draw the knees up in flight, plant the feet, then let the hips and
+ // shoulders take the weight before the first step toward the player.
+ const entry=act==='idle'?surface?.entryTime:null;
+ const tuckLegs=entry==null?0:1-ease((entry+.21)/.21);
+ const land=entry==null?0:ease((entry+.04)/.10)*(1-ease((entry-.06)/.16));
+ const arrival=entry==null?null:{front:2*tuckLegs,back:-3*tuckLegs,up:5*tuckLegs,trail:2*tuckLegs,
+   lean:1.5*land,width:1.6*land,knee:1.8*tuckLegs+2.2*land};
+ const legs=jump||approach||arrival||(ground?hammerPose(motion,phase,heavy):null);
  const strike=act==='attack'&&motion&&!legs?strikePose(motion,heavy,scale,build):null;
  const hit=act==='hit',swing=act==='attack'&&!strike,dying=act==='death',moving=act==='run';
  const u=cap(phase),beat=u*2*pi,breath=act==='idle'?Math.cos(beat):0;
@@ -924,7 +931,7 @@ function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null
  const double=heavy&&swing;
  const power=double&&variant==='spike'?chargeLevel(u):0;
  const forearmInk=power?litInk(power,C,hot):jade?jadeArms:base;
- const dip=double?key(0,.11)-key(.118,.175):key(0,.095)-key(.098,.15);
+ const dip=arrival?1.8*land:double?key(0,.11)-key(.118,.175):key(0,.095)-key(.098,.15);
  const load=double?key(.03,.23)-key(.476,.101):key(.07,.245)-key(.49,.103);
  const turn=double?key(.128,.25)-key(.501,.073):key(.12,.195)-key(.475,.108);
  const rise=double?key(.131,.25)-key(.51,.078):key(.17,.19)-key(.494,.104);

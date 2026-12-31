@@ -2,22 +2,30 @@
 // object identity, even when a new wave reuses a slot.
 let focusUnit=null,lockTimer=null,lockPointer=null;
 const lockButton=document.getElementById('targetLock'),lockMark=document.getElementById('targetMark');
-// Only the camera's horizontal lead eases. Aim switches immediately;
+// Ease framing changes around the player. Aim switches immediately;
 // player movement, slam framing and shake retain their normal timing.
 // Use the simulation clock, since aiming can query the view several times
 // in one frame. A second switch starts from the current blend.
 const lockPan={
- at:-Infinity,from:0,current:0,
+ at:-Infinity,duration:.24,from:0,current:0,fromY:0,currentY:0,
  select(unit){
    if(focusUnit===unit)return;
-   focusUnit=unit;
-   this.from=this.current;this.at=clock
+   focusUnit=unit;this.reframe(.24)
  },
- reset(){this.at=-Infinity;this.current=0},
+ reframe(duration){
+   this.from=this.current;this.fromY=this.currentY;
+   this.at=clock;this.duration=duration
+ },
+ reset(){this.at=-Infinity;this.current=this.currentY=0},
  offset(goal){
-   const t=(clock-this.at)/.24;
+   const t=(clock-this.at)/this.duration;
    this.current=t>=1?goal:mix(this.from,goal,ease(t));
    return this.current
+ },
+ height(goal){
+   const t=(clock-this.at)/this.duration;
+   this.currentY=t>=1?goal:mix(this.fromY,goal,ease(t));
+   return this.currentY
  }
 };
 function releaseLock(){

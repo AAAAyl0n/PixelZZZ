@@ -1,16 +1,19 @@
 // Training pillars use the same ground coordinates for movement and attacks.
 const Quarry=(()=>{
  const {depth,delta,dist,point}=EtherMoves;
- // Offsets from the player's spawn. The same clear charge lane works
+ // Offsets from the player's spawn and rise order. The clear charge lane works
  // when a wave starts on either side of the open field.
- const layout=[[-367,-161],[165,-191],[93,220],[-229,0],[429,4]];
+ const layout=[[-367,-161,3],[165,-191,2],[93,220,1],[-229,0,0],[429,4,4]];
  let pillars=[],active=false,bursts=[];
- function reset(on,origin,side=1){
+ function reset(on,origin,side=1,emerge=false){
    active=on;bursts=[];
-   pillars=on?layout.map(([dx,dy],id)=>{
+   pillars=on?layout.map(([dx,dy,order],id)=>{
      const x=origin.x+side*dx,y=origin.y+dy;
      const {radius,height}=PillarArt.dimensions(id);
-     return {x,y,id,radius,height,hp:6,maxHp:6,flash:0,age:0,angle:0,stone:true}
+     // Raise the nearest stones first. Staggering the first visible frame
+     // also spreads five mesh and shadow builds across separate frames.
+     const rise=emerge?{time:-order*.045,u:0,height}:null;
+     return {x,y,id,radius,height:rise?0:height,rise,hp:6,maxHp:6,flash:0,age:0,angle:0,stone:true}
    }):[]
  }
  function damage(p,n,angle){
@@ -59,7 +62,7 @@ const Quarry=(()=>{
  function obstructed(a,p,objects=pillars,size=0){
    if(!objects.length)return false;
    const d=delta(a,p),r=Math.hypot(d.x,d.y);
-   return r>0&&objects.some(q=>q.hp&&q!==p&&entry(a,q,d.x/r,d.y/r,q.radius+size)<r)
+   return r>0&&objects.some(q=>q.hp&&q.height&&q!==p&&entry(a,q,d.x/r,d.y/r,q.radius+size)<r)
  }
  // Pick a tangent on the same side until the waypoint is clear. Keep
  // attacking through cover a deliberate option for the shoulder rush.
@@ -80,7 +83,7 @@ const Quarry=(()=>{
  }
  function slash(a,dir0,range,shape,weapon){
    if(!active)return;
-   for(const p of pillars)if(p.hp){
+   for(const p of pillars)if(p.hp&&p.height){
      const {x,y}=delta(a,p),fwd=x*vx(dir0)+y*vy(dir0),lat=y*vx(dir0)-x*vy(dir0);
      const box=meleeBounds(shape,range,false,p.radius);
      if(box.contains(fwd,lat,a.attack?.heavy)&&!obstructed(a,p)){
@@ -89,7 +92,7 @@ const Quarry=(()=>{
    }
  }
  function smash(o,r,n){
-   for(const p of pillars)if(p.hp&&dist(p,o)<=r+p.radius)
+   for(const p of pillars)if(p.hp&&p.height&&dist(p,o)<=r+p.radius)
      damage(p,n,Math.atan2((p.y-o.y)/depth,p.x-o.x))
  }
  function iron(v,prev,dt,old){
@@ -98,7 +101,7 @@ const Quarry=(()=>{
    // Expand the swept fist by this pillar's footprint without changing
    // the shared attack radius or its contact with the player.
    const fist={x:v.x,y:v.y,facing:v.facing,angle:v.angle,hit:v.hit,spec:{...s}};
-   for(const p of pillars)if(p.hp&&!v.stones.has(p.id)){
+   for(const p of pillars)if(p.hp&&p.height&&!v.stones.has(p.id)){
      fist.spec.radius=s.radius+p.radius;
      if(!EtherMoves.contact(fist,prev,dt,old,p,p))continue;
      v.stones.add(p.id);damage(p,s.id==='jab'?2:4,v.angle)
@@ -110,6 +113,13 @@ const Quarry=(()=>{
  }
  function tick(dt,attract){
    for(const p of pillars){
+     if(p.rise){
+       const s=p.rise;
+       s.time+=dt;s.u=cap(s.time/.41);
+       // Cover, pistol rays and airborne clearance follow the visible cap.
+       p.height=Math.round(s.height*ease(s.u));
+       if(s.u===1)p.rise=null
+     }
      p.flash=cap(p.flash-dt/.14);
      if(!p.hp)p.age+=dt
    }
@@ -137,7 +147,7 @@ const Quarry=(()=>{
    g.restore()
  }
  function actors(list,units){
-   for(const p of pillars)list.push({x:p.x,y:p.y,draw:()=>{
+   for(const p of pillars)if(p.height)list.push({x:p.x,y:p.y,draw:()=>{
      g.save();
      // Ease through the edge of occlusion. An actor skimming a corner
      // should not switch a whole pillar between opaque and half opacity.

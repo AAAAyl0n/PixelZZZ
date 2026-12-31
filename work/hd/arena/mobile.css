@@ -11,7 +11,7 @@
 #phoneHeading svg{width:21px;height:21px}
 #phoneSound[aria-pressed=true]{color:#cefa60}
 #phoneSound[aria-pressed=true] .soundOff,#phoneSound[aria-pressed=false] .soundOn,
-#phoneStart:not(.selecting) :is(#phoneSound,#phoneRoster),#phoneStart.selecting #rotatePhone{display:none}
+#phoneStart:not(.selecting) :is(#phoneSound,#phoneRoster,#phoneModes),#phoneStart.selecting #rotatePhone{display:none}
 #phoneStart:not(.selecting) #skipArena{position:absolute;right:8px;top:8px;background:none}
 #homeHint{margin:18px 0 0;font-size:13px;color:#bfc1cb;line-height:1.6}
 #phoneStart.selecting{
@@ -21,6 +21,17 @@
 .selecting #phoneHeading{display:flex;align-items:center;gap:10px;margin-bottom:clamp(8px,3dvh,18px)}
 .selecting #phoneTitle{margin:0 auto 0 0;display:flex;align-items:center;gap:12px;font-size:clamp(21px,6.5dvh,30px);font-weight:900}
 .selecting #phoneTitle::before{content:"";width:7px;height:1em;background:#cefa60;transform:skew(-14deg);margin-left:5px}
+#phoneModes{display:flex;background:#080a1099;border-radius:24px;padding:3px;gap:2px}
+#phoneHeading #phoneModes button{
+ width:auto;border-radius:20px;min-width:0;height:34px;padding:0 clamp(9px,2vw,18px);
+ font-size:clamp(12px,1.7vw,16px);font-weight:750;color:#c8cbd2;background:none;white-space:nowrap
+}
+#phoneHeading #phoneModes [aria-pressed=true]{background:#cefa60;color:#14161b}
+@media(max-width:560px),(max-height:285px){
+ .selecting #phoneHeading{gap:5px}
+ .selecting #phoneTitle{font-size:17px;gap:6px}
+ #phoneHeading #phoneModes button{padding:0 7px}
+}
 #phoneRoster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
 #phoneRoster button{
  position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;
@@ -49,7 +60,7 @@
  #stage,#stage *{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
 }
 #mobileWave{display:none}
-.playingWide #mobileWave{
+.playingWide #mobileWave,#mobileWave.heavyRun:not([hidden]){
  display:block;position:absolute;top:max(4%,env(safe-area-inset-top));left:50%;transform:translateX(-50%) skew(-10deg);
  padding:4px 12px;border-radius:6px;background:#08090ee8;color:white;font-weight:800;font-size:clamp(11px,1.6vw,16px);pointer-events:none
 }

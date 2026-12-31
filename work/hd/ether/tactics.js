@@ -9,6 +9,10 @@ const EtherTactics=(()=>{
  }
  function init(v,g){
    v.aim=v.facing*oct;
+   // Only the endless heavy encounter supplies a kill count. Every
+   // defeat raises the next fighter's initiative, with diminishing gains.
+   const kills=v.form==='heavy'?v.heavyKills||0:0;
+   v.ferocity=kills/(kills+5);
    Object.assign(v,{state:'approach',target:null,plan:0,think:0,patience:0,side:0,
      last:null,since:10,cd:{},move:null,spec:null,time:0,locked:false,travel:0,
      radial:0,cross:0,circle:0,offset:0,missed:false,hit:false,
@@ -299,20 +303,21 @@ const EtherTactics=(()=>{
    const options=(main||defend)&&!v.wait?attacks(v,mate,g,defend,a):[];
    const signature=v.kind&&options.some(o=>o.s.id===v.kind);
    const pursue=backing&&options.some(o=>o.s.id==='chase');
-   const urgent=v.patience>p.decideBy||opening||following||pursue;
+   const impatient=v.patience>p.decideBy*(1-.5*v.ferocity);
+   const urgent=impatient||opening||following||pursue;
    const choices=[];
    function add(state,w,q=null,side=0){
      if(w>0)choices.push({state,w:state===v.state&&state!=='approach'?w*.42:w,q,side})
    }
    if(options.length){
-     let aggression=p.initiative*(wary?.77:1.16);
+     let aggression=p.initiative*(wary?.77:1.16)*(1+2*v.ferocity);
      if(v.form==='normal'&&(far||r>110))aggression*=.20;
      if(v.form==='heavy'&&far)aggression*=backing?3:1.35;
      if(tight||under||v.circle>.15)aggression*=2;
      if(urgent)aggression*=6;
      add('attack',aggression)
    }
-   const commit=options.length&&(signature||pursue||following||v.patience>p.decideBy);
+   const commit=options.length&&(signature||pursue||following||impatient);
    if(!commit){
      const goal=p.ideal+(wing?(wary?47:32):0);
      // Lead a running target by a fraction of a stride. Never aim a
@@ -361,7 +366,7 @@ const EtherTactics=(()=>{
      v.velocity=0;start(v,choice.s,choice.variant);return
    }
    if(state==='observe'){
-     const wait=mix(...p.hold,Math.random());
+     const wait=mix(...p.hold,Math.random())*(1-.45*v.ferocity);
      plan(v,state,null,wait,wing?'cover':'watch')
    }else if(state==='retreat'){
      const bait=wary&&!wing;

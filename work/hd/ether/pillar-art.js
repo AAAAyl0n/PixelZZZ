@@ -128,18 +128,21 @@ const PillarArt=(()=>{
  }
  function shade(pillars,bits,roots,sun,index,l,t,w,h,projected=false){
    for(const p of pillars){
+     if(!p.height)continue;
      const x0=round(p.x/2)-ox-l,y0=round(p.y/2)-oy-t;
      if(x0>w||x0+sw<0||y0>h+24||y0+sh<0)continue;
      const mask=cast(model(p.id),p);
      const radius=p.radius*(p.hp?1:.72);
+     const rise=p.rise?p.height/p.rise.height:1;
+     const contact=p.rise?ease(p.height/20):1;
      for(let y=max(0,y0-25);y<min(y0+sh,h);y++){
        for(let x=max(0,x0);x<min(x0+sw,w);x++){
          const j=x+y*w,root=!projected&&roots[j]?round(y+.37*(roots[j]-y)):y;
          const u=x-x0,v=root-y0;
          if(v<0||v>=sh)continue;
          const dx=(u-ox)*2/radius,dy=(v-oy)*2/(radius*.78);
-         const ao=cap(1.23-(dx*dx+dy*dy)*.64);
-         const cover=mask[u+v*sw];
+         const ao=contact*cap(1.23-(dx*dx+dy*dy)*.64);
+         const cover=mask[u+v*sw]*rise;
          if(!ao&&!cover)continue;
          if(projected){
            roots[j]=max(roots[j],round(255*max(ao*.32,cover/8)));
@@ -261,7 +264,31 @@ const PillarArt=(()=>{
    const {image,cx,cy}=p.art;
    const x=round(p.x),y=round(p.y),swipe=(p.flash||0)*sin(p.flash*6);
    g.imageSmoothingEnabled=false;
-   g.drawImage(image,x-cx*px+round(swipe*cos(p.angle)*3),y-cy*px+round(swipe*sin(p.angle)*3),image.width*px,image.height*px);
+   // Translate the cached block up through a fixed ground opening. The
+   // courses do not stretch and the foreground grass stays at the base.
+   const buried=p.rise?p.rise.height-p.height:0;
+   if(buried){
+     const r=p.radius,lip=r*mix(.46,1,ease(1-buried/20));
+     g.save();g.globalAlpha*=ease(p.height/20);
+     g.beginPath();g.moveTo(x-2*r,y-p.height-18);g.lineTo(x+2*r,y-p.height-18);
+     g.lineTo(x+2*r,y);g.lineTo(x+r,y);g.lineTo(x+.45*r,y+lip);
+     g.lineTo(x-.45*r,y+lip);g.lineTo(x-r,y);g.lineTo(x-2*r,y);g.closePath();g.clip()
+   }
+   g.drawImage(image,x-cx*px+round(swipe*cos(p.angle)*3),y-cy*px+buried+round(swipe*sin(p.angle)*3),image.width*px,image.height*px);
+   if(buried){
+     g.restore();
+     if(fxOn){
+       const alpha=g.globalAlpha,t=p.rise.u;
+       g.globalAlpha*=sin(t*PI);
+       for(let i=0;i<14;i++){
+         const a=2.4*i+p.id,r=p.radius+t*(10+i*1.2);
+         const size=2+i%3;
+         g.fillStyle=i%3?'#efd4a2':'#84604c';
+         g.fillRect(round(x+r*cos(a)),round(y+r*view*sin(a)-(9+i)*4*t*(1-t)),size,size)
+       }
+       g.globalAlpha=alpha
+     }
+   }
    if(p.flash>0&&fxOn){
      const alpha=g.globalAlpha;
      for(let i=0;i<12;i++){

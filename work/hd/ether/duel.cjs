@@ -6,7 +6,7 @@ module.exports=html=>{
    if(i===-1||i!==html.lastIndexOf(a))throw Error('duel hook '+a);
    html=html.slice(0,i)+b+html.slice(i+a.length)
  }
- const js=['hammer-field.js','ground.js','heavy-art.js','techniques.js','pillar-art.js','quarry.js','pulse.js','impact.js','deflect.js','riposte.js','tactics.js','strike-fx.js','leap.js','range-guides.js','combat-debug.js','record-preview.js','records.js','duel-runtime.js'].map(file=>fs.readFileSync(path.join(__dirname,file),'utf8')).join('\n');
+ const js=['hammer-field.js','ground.js','heavy-art.js','techniques.js','pillar-art.js','quarry.js','pulse.js','impact.js','deflect.js','riposte.js','tactics.js','strike-fx.js','leap.js','range-guides.js','combat-debug.js','record-preview.js','records.js','burger.js','duel-runtime.js'].map(file=>fs.readFileSync(path.join(__dirname,file),'utf8')).join('\n');
  // Apply pose changes above the shared wrist, elbow, depth and blade solvers.
  sub('stepWeight,sprint=0,gaitPhase=0,settle=-1,exchange=0,previous=null,',
      'stepWeight,sprint=0,gaitPhase=0,settle=-1,exchange=0,guard:brace=null,previous=null,');
@@ -120,7 +120,7 @@ module.exports=html=>{
  if(Duel.recoil)p={...p,shock:Duel.recoil};
  let light=Turf.light(p.x,p.y);
  p={...p,illumination:Pigment.probe(p.x,p.y)};
- for(const v of enemies)v.prepared={arena:true,slot:v.v.slot,form:v.v.form,illumination:Pigment.probe(v.x,v.y,v.lift)};
+ for(const v of enemies)v.prepared={arena:true,slot:v.v.slot,form:v.v.form,entryTime:v.v.entryTime,illumination:Pigment.probe(v.x,v.y,v.lift)};
  Turf.draw(g,l,top,W,H,clock,[[p.x,p.y,!auto&&hero.act==='dash'],...enemies.filter(v=>!v.lift).map(v=>[v.x,v.y])]);g.translate(-l,-top);
  const layer=(alpha,fn)=>{
    if(alpha===1){fn();return}

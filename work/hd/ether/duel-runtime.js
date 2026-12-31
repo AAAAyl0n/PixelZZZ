@@ -8,7 +8,8 @@ const Duel=(()=>{
  const {depth,point,dist,wrap}=EtherMoves;
  const overlap=new Set();
  let settleDelay=0;
- let startedAt=0,summary=null;
+ let startedAt=0,summary=null,heavyKills=0,pickedUp=0,heal=null;
+ const burgers=[];
  let end=0,elapsed=0,hurt=-1,hurtDir=0,framing=0,nextWave=-1;
  const active=()=>!!simulation&&!mode&&!auto;
  const repeatHeavy=()=>simulation==='b';
@@ -38,12 +39,13 @@ const Duel=(()=>{
  const primary=()=>units.find(v=>v.hp>0)||units.at(-1);
  function sync(){
    const first=primary();
-   foe[0]=first?.x??home[0];foe[1]=first?.y??home[1]
+   const anchor=first&&!first.hp?hero:first;
+   foe[0]=anchor?.x??home[0];foe[1]=anchor?.y??home[1]
  }
- function spawn(n){
-   pending=[];collecting=false;shake=prior=null;hero.resolve=EtherImpact.init('player');
-   PlayerGuard.clear();
-   wave=n;nextWave=-1;slams=[];pulses=[];evadeMark=null;overlap.clear();team=EtherTactics.group(hero);
+ // A replacement only owns its squad. Keep the hero, pending contacts,
+ // loose grass, shock waves and damaged scenery on their original clocks.
+ function spawn(n,arriving=false){
+   wave=n;nextWave=-1;overlap.clear();team=EtherTactics.group(hero);
    const round=simulation==='a'?waves[n-1]:null;
    const members=round?.members??(yard()?pairs[pair].slice(0,2):['heavy']);
    if(yard()){
@@ -51,33 +53,54 @@ const Duel=(()=>{
      team.prev={x:hero.x,y:hero.y}
    }
    const side=vx(hero.d)<-.1?-1:1;
-   Quarry.reset(yard()||!!round?.pillars,hero,side);
+   if(!arriving||round?.pillars)Quarry.reset(yard()||!!round?.pillars,hero,side,arriving);
+   if(arriving)lockPan.reframe(.48);
    Rival.setForm(members[0]==='heavy'?'heavy':'normal');
    const delay=EtherMoves.profiles[Rival.form].entry;
-   if(Quarry.active){
+   if(Quarry.active&&members.length===2){
      units=members.map((kind,i)=>make(i,hero.x+side*(i?-150:274),hero.y+(i?121:0),
        i?.75:.32,kind==='heavy'?'heavy':'normal'))
    }else if(members.length===2){
      units=[make(0,hero.x+108*side,hero.y-26,delay),make(1,hero.x+205*side,hero.y+54,delay)]
+   }else if(arriving){
+     // Prefer an open lane in front, even if the player stands with
+     // their back to one of the remaining pillars from wave three.
+     const base=side<0?Math.PI:0;
+     let spot;
+     const turns=repeatHeavy()?(heavyKills%2?[.8,-.65,1.4,3,4]:[-.65,.8,-1.3,-3,4]):[0,1,-1,2,-2,3,-3,4];
+     for(const turn of turns){
+       spot=point(hero,base+turn*Math.PI/4,224);
+       if(burgers.some(b=>dist(spot,b)<100||Math.abs(spot.x-b.x)<90&&spot.y>b.y&&spot.y-b.y<170))continue;
+       if(!Quarry.obstructed(hero,spot,Quarry.solids,35))break
+     }
+     units=[make(0,spot.x,spot.y,delay)]
    }else{
-     units=[make(0,hero.x+188*side,hero.y-6,delay)];
-     hitAt=-12;hits=0;streak=0
+     units=[make(0,hero.x+188*side,hero.y-6,delay)]
    }
    for(const v of units){
      const kind=members[v.slot];
      if(kind==='jade')v.jade=EtherPulse.init();
      else if(kind==='gravity'||kind==='ram')v.kind=kind;
-     v.facing=dir(hero.x-v.x,(hero.y-v.y)/depth);EtherTactics.init(v,team)
+     if(repeatHeavy())v.heavyKills=heavyKills;
+     v.facing=dir(hero.x-v.x,(hero.y-v.y)/depth);EtherTactics.init(v,team);
+     if(arriving){
+       v.entryTime=-(v.form==='heavy'?.52:.4+.14*v.slot);
+       v.lift=v.form==='heavy'?170:130
+     }
    }
    sync()
  }
  function reset(){
    overlap.clear();EtherRanges.clear();
    if(lab)lab.isolated=false;
-   startedAt=clock;summary=null;
+   startedAt=clock;summary=heal=null;heavyKills=pickedUp=0;burgers.length=0;
+   if($('phoneResult').open)$('phoneResult').close();
    life=max;wave=0;units=[];slams=[];pulses=[];framing=elapsed=end=0;hurt=-1;nextWave=-1;
    pending=[];collecting=false;shake=evadeMark=prior=team=null;hero.resolve=null;
-   if(active())spawn(repeatHeavy()?2:1);
+   if(active()){
+     hero.resolve=EtherImpact.init('player');PlayerGuard.clear();
+     spawn(repeatHeavy()?2:1)
+   }
    else{Quarry.reset(false);sync()}
  }
  function off(){
@@ -94,7 +117,7 @@ const Duel=(()=>{
    else restart(false);
    game.focus({preventScroll:true})
  }
- function startChallenge(){selectSimulation('a')}
+ function startChallenge(id='a'){selectSimulation(id)}
  function control(){
    const choose=$('etherealForm');
    function syncForm(){
@@ -119,10 +142,9 @@ const Duel=(()=>{
  }
  function finish(result){
    end=result;elapsed=0;pulses=[];EtherRanges.clear();clearInputs();
-   if(simulation==='a'&&Duel.onChallengeEnd){
-     const priorKills=waves.slice(0,wave-1).reduce((n,w)=>n+w.members.length,0);
-     summary={won:result>0,wave,total:waves.length,seconds:Math.floor(clock-startedAt),
-       kills:priorKills+units.filter(v=>!v.hp).length}
+   if(!yard()&&Duel.onChallengeEnd){
+     const kills=repeatHeavy()?heavyKills:waves.slice(0,wave-1).reduce((n,w)=>n+w.members.length,0)+units.filter(v=>!v.hp).length;
+     summary={simulation,won:result>0,wave,total:waves.length,seconds:Math.floor(clock-startedAt),kills,pickedUp}
    }
    hero.resolve.buffer=null;
    for(const v of units)if(v.hp){
@@ -170,16 +192,16 @@ const Duel=(()=>{
    if(v.spec&&v.time<v.spec.start)EnemyRecords.count(v.record,'cut');
    if(v.spec&&v.time>=v.spec.start&&v.time<v.spec.end)team.quiet=Math.max(team.quiet,EtherMoves.gap);
    // A punish never shortens the remaining recovery plus the ready interval.
-   const recovery=v.state==='recover'&&v.spec?v.spec.total-v.time+EtherMoves.profiles[v.form].interval:0;
+   const recovery=v.state==='recover'&&v.spec?v.spec.total-v.time+interval(v):0;
    v.wait=Math.max(v.wait,recovery);
-   v.fall=v.lift||0;v.fallTime=0;
+   v.fall=v.lift||0;v.fallTime=0;v.entryTime=null;
    clearMove(v);v.plan=0;v.act=v.hp?'idle':'death';v.state=v.hp?'hit':'death';
    EtherTactics.release(v,team);
    if(!v.hp){
      if(hero.riposte?.target===v)hero.riposte=null;
      overlap.delete(v.slot);
      for(const ally of units)if(ally.hp&&!ally.spec){ally.plan=0;ally.side=0;ally.target=null}
-     sync()
+     lockPan.reframe(.34);sync()
    }
  }
  function register(e,h){
@@ -192,6 +214,10 @@ const Duel=(()=>{
    }
    else{
      v.hp=Math.max(0,v.hp-h.damage);v.dir=h.angle*4/Math.PI;v.weapon=e.weap;v.cold=e.cold;v.lastHit=clock;
+     if(dead&&repeatHeavy()){
+       heavyKills++;
+       burgers.push({x:v.x,y:v.y+9,age:0,amount:4+Math.floor(Math.random()*7)})
+     }
      hitAt=clock;hitDir=v.dir;lastWeapon=e.weap;lastColdHit=e.cold;
      if(h.damage){
        hits++;streak=clock+1;
@@ -468,10 +494,12 @@ const Duel=(()=>{
    v.spec=v.move=v.target=null;v.locked=false;v.time=v.phase=v.travel=0;
    v.variant='plain';v.act='idle';v.lift=0;v.origin=null
  }
+ const interval=v=>EtherMoves.profiles[v.form].interval*(1-.6*v.ferocity);
  function start(v,s,variant){
    v.reflected=false;v.stones=Quarry.active?new Set():null;
    v.linkChecked=false;v.sweepResult=null;v.spec=s;v.move=s.id;v.act=v.state='attack';v.phase=v.time=v.travel=0;
-   v.hit=v.evaded=v.missed=v.stopped=false;v.locked=s.lock===0;v.plan=v.patience=v.since=0;v.cd[s.id]=s.cd;
+   v.hit=v.evaded=v.missed=v.stopped=false;v.locked=s.lock===0;v.plan=v.patience=v.since=0;
+   v.cd[s.id]=s.cd*(1-.3*v.ferocity);
    // Aim only inside the existing facing cone. A circling player can get
    // behind the sweep during its wind-up. Never flip the strike hand.
    v.angle=s.arc?v.aim:v.toward;
@@ -655,7 +683,7 @@ const Duel=(()=>{
      v.state='recover';team.quiet=Math.max(team.quiet,EtherMoves.gap-(v.time-s.end))
    }
    if(v.time>=s.total-1e-9){
-     v.regroup=.46;v.missed=!v.hit;v.wait=EtherMoves.profiles[v.form].interval;
+     v.regroup=.46;v.missed=!v.hit;v.wait=interval(v);
      clearMove(v);v.state='observe';v.think=v.plan=0
    }
  }
@@ -728,6 +756,30 @@ const Duel=(()=>{
    v.planted=false;v.last=v.move;v.purpose='chain';v.toward=angle;
    start(v,s,'plain')
  }
+ function supplies(dt){
+   if(heal&&(heal.age+=dt)>=.85)heal=null;
+   for(let i=burgers.length-1;i>=0;i--){
+     const b=burgers[i];b.age+=dt;
+     if(b.age<.36||life===max||dist(hero,b)>43)continue;
+     const amount=Math.min(max-life,b.amount);
+     life+=amount;pickedUp++;burgers.splice(i,1);
+     heal={age:0,amount:amount+(heal?.age<.12?heal.amount:0)};
+     sound('glint',b.x,1.24,.55)
+   }
+ }
+ // An arrival has no damage or attack clock. Its height is shared with
+ // collision, targeting and shadows, like a jump. Stagger can interrupt it.
+ function arrive(v,dt){
+   const before=v.entryTime;
+   v.entryTime+=dt;
+   if(before<.12)v.blockFrame=true;
+   if(before<0){
+     const big=v.form==='heavy',t=cap(1+v.entryTime/(big?.52:.4));
+     v.lift=(big?170:130)*(1-t*t);
+     if(v.entryTime>=0)sound('step',v.x,big?.6:.86,big?1:.72)
+   }
+   if(v.entryTime>.38)v.entryTime=null
+ }
  function tick(dt){
    collecting=true;
    try{simulate(dt)}finally{flush()}
@@ -748,7 +800,10 @@ const Duel=(()=>{
    clocks(hero,dt);
    // Advance existing fronts before this slice can emit another one.
    tickPulses(dt);
-   for(const v of units)if(v.hp)clocks(v,dt);
+   for(const v of units)if(v.hp){
+     clocks(v,dt);
+     if(!end&&v.entryTime!=null)arrive(v,dt)
+   }
    tickGround(dt);
    for(const v of units){
      if(!v.hp){v.deadTime+=dt;v.phase=cap(v.deadTime/.68)}
@@ -758,21 +813,14 @@ const Duel=(()=>{
      // Let the last hit and death pose finish before handing control to the player.
      if(summary){
        if(previous<.68&&elapsed>=.68)Duel.onChallengeEnd(summary)
-     }else if(elapsed>=(repeatHeavy()?1.1:1.55))restart(false);
+     }else if(yard()&&elapsed>=1.55)restart(false);
      return
    }
+   if(repeatHeavy())supplies(dt);
    if(nextWave>=0){
      nextWave-=dt;
-     if(nextWave<=1e-8){
-       if(repeatHeavy()){
-         // Refresh resources without teleporting the player or resetting
-         // their weapon, facing, or held movement keys between targets.
-         life=max;hurt=-1;slams=[];
-         hero.stamina=hero.afterCost=pace.max;
-         hero.tired=hero.cooldown=0
-       }
-       spawn(repeatHeavy()?2:wave+1)
-     }
+     if(nextWave<=1e-8)spawn(repeatHeavy()?2:wave+1,true);
+     else sync();
      return
    }
    if(!lab?.isolated)EtherTactics.update(team,units,hero,dt,start);
@@ -809,7 +857,8 @@ const Duel=(()=>{
      }
      if(v.hp&&v.resolve?.stun){pose[1]='hit';pose[2]=reaction?.u||0}
      else if(v.resolve&&pose[1]==='hit'){pose[1]='idle';pose[2]=mod(clock*.55,1)}
-     return {x,y,v,lift,reaction,air:lift/EtherMoves.moves.leap.height,pose,variant:v.variant,motion:EtherMoves.motion(v),age,alpha:1-ease((v.deadTime-.45)/.23),flash:cap(1-age/.068)*(v.resolve?.last?.kind==='break'?.89:v.resolve?.last?.kind==='guard'?.15:v.resolve?.last?.kind==='local'?.23:w===1?.36:.61)}
+     const alpha=v.entryTime<0?ease((v.entryTime+(v.form==='heavy'?.52:.4))/.16):1-ease((v.deadTime-.45)/.23);
+     return {x,y,v,lift,reaction,air:cap(lift/EtherMoves.moves.leap.height),pose,variant:v.variant,motion:EtherMoves.motion(v),age,alpha,flash:cap(1-age/.068)*(v.resolve?.last?.kind==='break'?.89:v.resolve?.last?.kind==='guard'?.15:v.resolve?.last?.kind==='local'?.23:w===1?.36:.61)}
    })
  }
  function hud(){
@@ -820,12 +869,13 @@ const Duel=(()=>{
      g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2));g.fill()
    };
    CombatHUD.foeMeter(Duel.result);
-   if(!summary&&(end||nextWave>0)){
+   if(!summary&&(end||nextWave>0&&!repeatHeavy())){
      // Leave room for the fixed wave counter on short landscape screens.
      const mobile=document.documentElement.classList.contains('playingWide');
      const scale=mobile?game.width/meterWidth*.94:viewScale*(meterWidth<580?1.68:meterWidth<790?1.26:1);
      g.translate(game.width*.5,mobile?Math.max(66*scale,game.height*.21):82*scale);g.scale(scale,scale);
-     const message=end>0?'战斗胜利':end<0?'重新迎战':repeatHeavy()?'击破 · 即将刷新':'下一波 · '+waves[wave].title;
+     const message=end>0?'战斗胜利':end<0?'重新迎战':'下一波 · '+waves[wave].title;
+     if(!end)g.globalAlpha*=ease((1.05-nextWave)/.18)*ease(nextWave/.2);
      box(-90,-17,180,34,12,'#101017ef');g.fillStyle='#fff';g.textAlign='center';g.font='600 14px Microsoft YaHei, sans-serif';
      g.fillText(message,0,0)
    }
@@ -897,6 +947,7 @@ const Duel=(()=>{
    if(!front&&!end){
      EtherRanges.draw(units,slams,pulses);
      if(fxOn)for(const v of units){
+       if(v.entryTime!=null)landing(v);
        if(v.spec?.jump)EtherLeap.takeoff(g,v);
        if(v.state==='attack'&&v.variant==='wave')HeavyArt.gather(g,v)
      }
@@ -905,10 +956,44 @@ const Duel=(()=>{
      if(fxOn)GroundSlam.draw(g,s.x,s.y,s.age,s.big,false,Turf.light(s.x,s.y));
      HeavyArt.floor(g,s,fxOn)
    }
-   if(front&&!end)for(const s of pulses)EtherPulse.wave(g,s,s.age,fxOn)
+   if(front&&!end){
+     for(const s of pulses)EtherPulse.wave(g,s,s.age,fxOn);
+     if(heal)BurgerArt.heal(g,hero.x,hero.y,heal.age,heal.amount)
+   }
+ }
+ // Small flecks lift from the grass on arrival. A dashed footprint
+ // distinguishes the landing from a damaging slam's expanding wave.
+ function landing(v){
+   const t=v.entryTime,big=v.form==='heavy',r=big?56:39;
+   g.save();g.translate(v.x,v.y);
+   if(t<0){
+     const u=ease((t+(big?.52:.4))/.18);
+     g.globalAlpha=.84*u;g.strokeStyle='#fffbc5';g.lineWidth=2.5;
+     g.beginPath();
+     for(let i=0;i<8;i++){
+       const a=i*Math.PI/4+t;
+       g.moveTo(r*Math.cos(a),r*.48*Math.sin(a));
+       g.ellipse(0,0,r,r*.48,0,a,a+.47)
+     }
+     g.stroke()
+   }else{
+     const u=t/.38;
+     g.globalAlpha=1-u*u;
+     for(let i=0;i<(big?22:14);i++){
+       const a=i*2.4,d=r*(.4+u*(1+i%4*.22)),h=(13+i%6*5)*4*u*(1-u);
+       g.fillStyle=i%2?'#fffba0':'#a2d236';
+       g.fillRect(Math.round(d*Math.cos(a)),Math.round(d*.48*Math.sin(a)-h),3,5)
+     }
+   }
+   g.restore()
  }
  function hazards(actors){
    if(!active())return;
+   const [l,t,k]=cam;
+   for(const b of burgers){
+     if(b.x<l-45||b.x>l+game.width/k+45||b.y<t||b.y>t+game.height/k+130)continue;
+     actors.push({y:b.y,draw:()=>BurgerArt.draw(g,b.x,b.y,b.age)})
+   }
    if(Quarry.active)Quarry.actors(actors,units);
    // Dirt in front of the crater is still behind a nearer fighter.
    if(fxOn)for(const s of slams)if(s.age<.82)actors.push({x:s.x,y:s.y+2,
@@ -1002,11 +1087,12 @@ const Duel=(()=>{
    get impacts(){return active()?slams:null},
    get pulses(){return pulses},
    get pillars(){return Quarry.pillars},
+   get burgers(){return burgers},
    get ended(){return active()&&!!end},
    get playerFade(){return active()&&end===-1?1-ease((elapsed-.09)/.33):1},
    get result(){
      const v=primary();
-     return {enabled:!!simulation,simulation,life,playerResolve:hero.resolve,hp:v?.hp??(heavy()?60:30),maxLife:max,maxHp:v?.maxHp??(heavy()?60:30),
+     return {enabled:!!simulation,simulation,life,heavyKills,pickedUp,playerResolve:hero.resolve,hp:v?.hp??(heavy()?60:30),maxLife:max,maxHp:v?.maxHp??(heavy()?60:30),
        hurtAge:clock-hurt,act:v?.act||'idle',phase:v?.phase||0,end,wave,waveCount:simulation==='a'?waves.length:null,units,lead:team?.lead??-1}
    }
  }

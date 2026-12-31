@@ -92,9 +92,11 @@ function update(dt){
    field(p);if(!auto)drawStamina(hero);
    paintLock();AttackStick.paint();
    const match=Duel.result;
-   const waveLabel=Duel.active()&&match.simulation==='a'?'第 '+match.wave+' / '+match.waveCount+' 波':'';
+   const heavyRun=Duel.active()&&match.simulation==='b';
+   const waveLabel=heavyRun?'击破 × '+match.heavyKills:Duel.active()&&match.simulation==='a'?'第 '+match.wave+' / '+match.waveCount+' 波':'';
    const waveTag=$('mobileWave');
    if(waveTag.textContent!==waveLabel){
+     waveTag.classList.toggle('heavyRun',heavyRun);
      waveTag.hidden=!waveLabel;waveTag.textContent=waveLabel
    }
    const status=paused?'已暂停':hero.act==='dash'?'闪步':hero.sprinting?'疾跑':

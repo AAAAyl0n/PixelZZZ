@@ -14,7 +14,7 @@ module.exports=function battleFrame(html){
  const focus=lockedEnemy();
  const dx=(focus?.x??foe[0])-p.x,dy=(focus?.y??foe[1])-p.y;
  const near=1-ease((Math.max(Math.abs(dx)/W,Math.abs(dy)/H)-.4)/.6);`);
- replace('cap(p.x+(foe[0]-p.x)*.35,W/2,1260-W/2),cy=cap(p.y-', 'p.x+lockPan.offset(dx*.35*near),cy=p.y-');
+ replace('cap(p.x+(foe[0]-p.x)*.35,W/2,1260-W/2),cy=cap(p.y-', 'p.x+lockPan.offset(dx*.35*near),cy=p.y-lockPan.height');
  replace(',H/2,530-H/2);',';');
  // The grass atlas repeats every N cells. Its rows are indexed by &M.
  // Measure X to the nearest copy as well, including west of the origin.

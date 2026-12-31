@@ -44,7 +44,7 @@ const BillyFire=(()=>{
  function intersect(a,x,y,ux,uy,limit=1650){
    let best=limit,target=null;
    const targets=Duel.targets();
-   for(const p of Quarry.pillars)if(p.hp)targets.push(p);
+   for(const p of Quarry.pillars)if(p.hp&&p.height>0)targets.push(p);
    for(const v of targets){
      const heavy=(v.form??Rival.form)==='heavy';
      const rx=v.stone?v.radius:heavy?51:35,half=v.stone?v.height/2:heavy?72:56;

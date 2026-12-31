@@ -178,7 +178,7 @@ async function scenarios(){
          const current=Duel.targets(),wave=i+1;
          const forms=current.map(u=>u.jade?'jade':u.kind||u.form);
          check(forms.join()===expected&&Duel.result.wave===wave,id+' lineup '+wave+' '+forms);
-         check(Duel.pillars.length===(wave===3?5:0)&&$('quarryLineup').hidden,id+' terrain '+wave);
+         check(Duel.pillars.length===(wave>=3?5:0)&&$('quarryLineup').hidden,id+' terrain '+wave);
          if(wave===3)check(Duel.pillars.every(p=>p.hp===6),'damaged pillars on spawn');
          if(wave===4)check(current[0].hp===60,'heavy resources');
          current.forEach(kill);
@@ -188,10 +188,11 @@ async function scenarios(){
          tick(45)
        }
      }else{
+       const life=Duel.result.life,resolve=hero.resolve;
        kill(v);tick(75);
        const [next]=Duel.targets();
        check(next?.form==='heavy'&&next.hp===60&&next!==v&&Duel.result.wave===2,id+' heavy respawn');
-       check(Duel.result.life===12&&!Duel.ended&&hero.stamina===pace.max,'heavy resources')
+       check(Duel.result.life===life&&!Duel.ended&&hero.resolve===resolve&&Duel.result.heavyKills===1,'heavy continuity')
      }
      players.push({id,mode,damage})
    }
