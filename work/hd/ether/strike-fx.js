@@ -2,8 +2,11 @@
 // trails, the front pass only the near highlights. No stored particles.
 const EtherFX=(()=>{
  const S=3.4,W=96,H=96,X=48,Y=57,near=20;
- const tile=document.createElement('canvas');tile.width=W;tile.height=H;
- const c=tile.getContext('2d'),stamp=c.createImageData(W,H),pixels=stamp.data;
+ const layers=[],stamp=new ImageData(W,H),pixels=stamp.data;
+ function makeLayer(){
+   const tile=document.createElement('canvas');tile.width=W;tile.height=H;
+   return tile.getContext('2d')
+ }
  const ink=[0x352035,0xff682e,0xffce46,0xffffd8];
  let painted=false,visible=null,distance=0;
  function dot(x,y,tone,gain){
@@ -63,9 +66,12 @@ const EtherFX=(()=>{
    }
    visible=null;
    if(!painted)return;
+   // Keep the occluded and near passes separate until both have composited.
+   const layer=2*(v.slot??0)+Number(front);
+   const c=layers[layer]??=makeLayer();
    c.putImageData(stamp,0,0);
    g.save();g.imageSmoothingEnabled=false;
-   g.drawImage(tile,Math.round(v.x)-X*S,Math.round(v.y)-Y*S,W*S,H*S);g.restore()
+   g.drawImage(c.canvas,Math.round(v.x)-X*S,Math.round(v.y)-Y*S,W*S,H*S);g.restore()
  }
  function charge(v,s,t,front){
    const ax=Math.cos(v.angle),ay=Math.sin(v.angle),h=EtherMoves.depth;

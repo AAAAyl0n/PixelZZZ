@@ -139,8 +139,15 @@ const Quarry=(()=>{
  function actors(list,units){
    for(const p of pillars)list.push({x:p.x,y:p.y,draw:()=>{
      g.save();
-     if(p.hp&&[hero,...units].some(a=>a.hp!==0&&a.y<p.y&&p.y-a.y<p.height+4&&Math.abs(p.x-a.x)<p.radius+(a.form==='heavy'?43:26)))
-       g.globalAlpha*=.48;
+     // Ease through the edge of occlusion. An actor skimming a corner
+     // should not switch a whole pillar between opaque and half opacity.
+     if(p.hp){
+       const cover=a=>a.hp===0?0:Math.min(p.y-a.y,p.height+4-(p.y-a.y),
+         p.radius+(a.form==='heavy'?43:26)-Math.abs(p.x-a.x));
+       let overlap=cover(hero);
+       for(const v of units)overlap=Math.max(overlap,cover(v));
+       g.globalAlpha*=1-.52*ease(overlap/16)
+     }
      PillarArt.draw(g,p);g.restore()
    }})
  }

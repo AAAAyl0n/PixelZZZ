@@ -126,6 +126,21 @@
 </dialog>
 </main>
 <button id="leaveArena" aria-label="退出全屏" hidden><svg viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></svg></button>
+<dialog id="phoneResult" aria-labelledby="resultTitle" aria-describedby="resultInfo">
+ <div id="resultHero"></div>
+ <div id="resultBody">
+  <h2 id="resultTitle" tabindex="-1" autofocus></h2>
+  <dl id="resultInfo">
+   <div><dt>到达波次</dt><dd id="resultWave"></dd></div>
+   <div><dt>击败敌人</dt><dd id="resultKills"></dd></div>
+   <div><dt>战斗用时</dt><dd id="resultTime"></dd></div>
+  </dl>
+  <div id="resultActions">
+   <button id="chooseAgain">返回角色选择</button>
+   <button id="retryChallenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重新挑战</button>
+  </div>
+ </div>
+</dialog>
 <dialog id="phoneStart" aria-labelledby="phoneTitle">
  <svg id="rotatePhone" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="15" width="40" height="23" rx="5"/><path d="M38 24v5M12 10q10-10 24 0m0-6v6h-6"/></svg>
  <div id="phoneHeading">

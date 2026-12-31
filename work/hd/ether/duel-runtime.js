@@ -8,6 +8,7 @@ const Duel=(()=>{
  const {depth,point,dist,wrap}=EtherMoves;
  const overlap=new Set();
  let settleDelay=0;
+ let startedAt=0,summary=null;
  let end=0,elapsed=0,hurt=-1,hurtDir=0,framing=0,nextWave=-1;
  const active=()=>!!simulation&&!mode&&!auto;
  const repeatHeavy=()=>simulation==='b';
@@ -73,6 +74,7 @@ const Duel=(()=>{
  function reset(){
    overlap.clear();EtherRanges.clear();
    if(lab)lab.isolated=false;
+   startedAt=clock;summary=null;
    life=max;wave=0;units=[];slams=[];pulses=[];framing=elapsed=end=0;hurt=-1;nextWave=-1;
    pending=[];collecting=false;shake=evadeMark=prior=team=null;hero.resolve=null;
    if(active())spawn(repeatHeavy()?2:1);
@@ -117,6 +119,11 @@ const Duel=(()=>{
  }
  function finish(result){
    end=result;elapsed=0;pulses=[];EtherRanges.clear();clearInputs();
+   if(simulation==='a'&&Duel.onChallengeEnd){
+     const priorKills=waves.slice(0,wave-1).reduce((n,w)=>n+w.members.length,0);
+     summary={won:result>0,wave,total:waves.length,seconds:Math.floor(clock-startedAt),
+       kills:priorKills+units.filter(v=>!v.hp).length}
+   }
    hero.resolve.buffer=null;
    for(const v of units)if(v.hp){
      clearMove(v);EtherTactics.release(v,team);
@@ -747,8 +754,11 @@ const Duel=(()=>{
      if(!v.hp){v.deadTime+=dt;v.phase=cap(v.deadTime/.68)}
    }
    if(end){
-     elapsed+=dt;
-     if(elapsed>=(repeatHeavy()?1.1:1.55))restart(false);
+     const previous=elapsed;elapsed+=dt;
+     // Let the last hit and death pose finish before handing control to the player.
+     if(summary){
+       if(previous<.68&&elapsed>=.68)Duel.onChallengeEnd(summary)
+     }else if(elapsed>=(repeatHeavy()?1.1:1.55))restart(false);
      return
    }
    if(nextWave>=0){
@@ -810,7 +820,7 @@ const Duel=(()=>{
      g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.min(r,w/2));g.fill()
    };
    CombatHUD.foeMeter(Duel.result);
-   if(end||nextWave>0){
+   if(!summary&&(end||nextWave>0)){
      // Leave room for the fixed wave counter on short landscape screens.
      const mobile=document.documentElement.classList.contains('playingWide');
      const scale=mobile?game.width/meterWidth*.94:viewScale*(meterWidth<580?1.68:meterWidth<790?1.26:1);
@@ -982,7 +992,7 @@ const Duel=(()=>{
    const match=params.get('duel');
    if(match==='a'||match==='b'||match==='c')$(match==='a'?'etherealDuel':match==='b'?'etherealDuelB':'etherealDuelC').click()
  }
- return {active,control,startChallenge,off,reset,struck,tick,targets,sprites,hud,reaction,camera,zoom,ground,hazards,turfMask,
+ return {active,control,startChallenge,onChallengeEnd:null,off,reset,struck,tick,targets,sprites,hud,reaction,camera,zoom,ground,hazards,turfMask,
    boot,beforeStep,passBody,forecast,projectedStep,get debug(){return lab},
    resistance,buffer,slice,allowed,
    get stunned(){return active()&&hero.resolve.stun>0&&!end},

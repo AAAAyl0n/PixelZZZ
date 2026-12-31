@@ -21,10 +21,11 @@ const charge=Object.freeze({
 });
 const hot={...charge,'#':0x191b1e,'0':0x2b2f29,'1':0x353733,
  '2':0x505343,'3':0x929662,'4':0xe1ed9a};
-// Both forms use the same yellow crystal and charcoal shell. Only the
-// hairline fissures have their own dark lip and turquoise inner edge.
+// Keep the yellow core. The turquoise gauntlets distinguish a discharged
+// pulse fighter even when the mask is turned away or hidden by a guard.
 const fissure={f:0x07636a,t:0x00dccb,n:0x8bfff2};
 const jadeInk={...C,...fissure};
+const jadeArms={...jadeInk,k:0x153f47,b:0x0a716d,g:0x0aafa5,o:0x27d8bb,l:0x67f4ce,y:0xa6ffe3,h:0xe8fff6};
 const amber={...C,A:0x733526,B:0xbe5624,D:0xf58b20,E:0xffc339,F:0xfff098};
 const amethyst={...C,A:0x4c3176,B:0x7746c8,D:0xb676ff,E:0xe6bcff,F:0xfff6ff};
 const violetEye={...amethyst,i:0x9762ff,w:0xf1c5ff,m:0x9f55ee,p:0xe197ff,
@@ -724,8 +725,14 @@ function strikeTip(d,m,big=false){
 }
 const jabTip=(d,m)=>strikeTip(d,m,false);
 const ready=Promise.resolve();
-const tile=document.createElement('canvas');tile.width=W;tile.height=H;
-const ctx=tile.getContext('2d');
+// A composite may consume its drawImage sources after the next fighter has
+// been rasterized. Keep one source per battle slot, independent of draw order.
+const tiles=[];
+function makeTile(){
+ const tile=document.createElement('canvas');tile.width=W;tile.height=H;
+ const ctx=tile.getContext('2d');
+ return {ctx,image:ctx.createImageData(W,H),cells:new Uint32Array(W*H),depth:new Float32Array(W*H)}
+}
 // Armoured attacks heat the bevels of the shoulder plates and dorsal
 // spines. The forearm colour remains reserved for the spike telegraph.
 const bracedInk={...C,'2':0x803728,'3':0xe85926,'4':0xffb531,'5':0xfff8bb};
@@ -806,10 +813,10 @@ function jadeCore(d){
  const y=hold.headY+maskY[face]-normalHeight(face)-.5+(back?0:1);
  return [(mirror?-x:x)*S,y*S]
 }
-function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null,reaction=null,surface=null){
+function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null,reaction=null,surface=null,scratch=null){
  d=(d+8)%8;
  const {face,back,mirror,dx,dy}=views[d];
- const heavy=form==='heavy',scale=heavy?1.38:1,build=heavy?1.35:.83;
+ const heavy=(surface?.form??form)==='heavy',scale=heavy?1.38:1,build=heavy?1.35:.83;
  const rx=reaction?.kind?response(reaction,mirror,dx,dy,scale):null;
  const jade=!heavy&&reaction?.jade;
  const ram=!heavy&&(reaction?.species==='ram'||motion?.id==='ram');
@@ -828,12 +835,12 @@ function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null
  const lineHeat=levels?ease(levels.seam):gather;
  const plate=levels?shoulderInk(levels):reaction?.armor?bracedInk:rx?.brace>.4?guardInk:null;
  const plateInk=plate||base;
- const pix=new Uint32Array(W*H);
+ const pix=scratch?scratch.cells.fill(0):new Uint32Array(W*H);
  let ink=base,reflectArm=false;
  // Only an attack needs a depth surface. Measure it in local texels
  // before the final horizontal mirror. A capped segment interpolates
  // between both joints, even when only the wrist passes behind the head.
- const depth=act==='attack'?new Float32Array(W*H).fill(-Infinity):null;
+ const depth=act==='attack'?(scratch?.depth??new Float32Array(W*H)).fill(-Infinity):null;
  let plane=0,along=null;
  function segment(a,b,start,end,radius){
    if(!depth)return;
@@ -916,7 +923,7 @@ function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null
  const key=(t,span)=>swing?ease((u-t)/span):0;
  const double=heavy&&swing;
  const power=double&&variant==='spike'?chargeLevel(u):0;
- const forearmInk=power?litInk(power,C,hot):base;
+ const forearmInk=power?litInk(power,C,hot):jade?jadeArms:base;
  const dip=double?key(0,.11)-key(.118,.175):key(0,.095)-key(.098,.15);
  const load=double?key(.03,.23)-key(.476,.101):key(.07,.245)-key(.49,.103);
  const turn=double?key(.128,.25)-key(.501,.073):key(.12,.195)-key(.475,.108);
@@ -1433,7 +1440,7 @@ function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null
      return col<0||col>=W||row<0||row>=H||z/S>=rootZ+depth[row*W+col]
    }
  }
- const rgba=new Uint8ClampedArray(W*H*4);
+ const rgba=scratch?scratch.image.data.fill(0):new Uint8ClampedArray(W*H*4);
  const light=cap(sun)*.17,hitFlash=cap(flash)*.85;
  const pigment=surface?.arena&&Pigment.brush(pix,W,O,B,sun,true,surface.illumination);
  for(let i=0;i<pix.length;i++){
@@ -1460,10 +1467,13 @@ function raster(d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null
 }
 function draw(g,x,y,d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=null,reaction=null,arena=false,prepared=null){
  const surface=prepared||{arena};
- const pixels=surface.rgba||raster(d,act,phase,sun,flash,variant,motion,reaction,surface);
- ctx.putImageData(new ImageData(pixels,W,H),0,0);
+ const slot=surface.slot??0;
+ const source=tiles[slot]??=makeTile();
+ if(surface.rgba)source.image.data.set(surface.rgba);
+ else raster(d,act,phase,sun,flash,variant,motion,reaction,surface,source);
+ source.ctx.putImageData(source.image,0,0);
  g.save();g.imageSmoothingEnabled=false;
- g.translate(R(x),R(y));g.drawImage(tile,-O*S,-B*S,W*S,H*S);g.restore();
+ g.translate(R(x),R(y));g.drawImage(source.ctx.canvas,-O*S,-B*S,W*S,H*S);g.restore();
  return surface.visible
 }
 return {kind:'ethereal',hammer,charge,glow,jabTip,strikeTip,jadeCore,get form(){return form},setForm,W,H,O,B,ready,raster,draw};

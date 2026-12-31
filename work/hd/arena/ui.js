@@ -112,7 +112,7 @@ function update(dt){
 }
 function loop(ms){
  let dt=prevTime?Math.min((ms-prevTime)/1000,.05):0;prevTime=ms;
- if(!window.pixelPainting&&!$('phoneStart').open)update(dt*speed);
+ if(!window.pixelPainting&&!$('phoneStart').open&&!$('phoneResult').open)update(dt*speed);
  loopId=requestAnimationFrame(loop)
 }
 document.querySelectorAll('#views button[data-mode]').forEach((b,i)=>b.onclick=()=>setMode(i));

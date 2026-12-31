@@ -221,14 +221,23 @@ function fly(t,w,h){
  }
 }
 
-const front=document.createElement('canvas'),fw=40,fh=19;
-front.width=fw;front.height=fh;
-const frontCtx=front.getContext('2d'),fragment=frontCtx.createImageData(fw,fh),pixels=new Uint32Array(fragment.data.buffer);
+// WebKit can defer drawImage until after the caller has painted another
+// actor's grass. Keep one reusable source per visible patch in this pass.
+const fronts=[],fw=40,fh=19;
+let nextFront=0;
+function makeFront(){
+ const front=document.createElement('canvas');
+ front.width=fw;front.height=fh;
+ const frontCtx=front.getContext('2d'),fragment=frontCtx.createImageData(fw,fh);
+ return {front,frontCtx,fragment,pixels:new Uint32Array(fragment.data.buffer)}
+}
 function foreground(g,x,y,ox=0,oy=0,raised=null){
  const X=(x+ox)/2,Y=(y+oy)/2;
  const left=floor(X)-20,top=floor(Y)-11;
  const sx=left-viewX,sy=top-viewY,w=surface.width,h=surface.height;
  if(sx>=w||sy>=h||sx+fw<=0||sy+fh<=0)return;
+ const {front,frontCtx,fragment,pixels}=fronts[nextFront]??=makeFront();
+ nextFront++;
  pixels.fill(0);
  for(let v=0;v<fh;v++){
    if(sy+v<0||sy+v>=h)continue;
@@ -257,6 +266,7 @@ function foreground(g,x,y,ox=0,oy=0,raised=null){
 }
 
 function draw(g,left,top,W,H,t,people=[],live=true){
+ nextFront=0;
  const x0=floor(left/2)-16,y0=floor(top/2)-3,w=((W+1)>>1)+33,h=((H+1)>>1)+7;
  if(surface.width!==w||surface.height!==h||!bits){
    surface.width=w;surface.height=h;roots=new Uint16Array(w*h);data=ctx.createImageData(w,h);bits=new Uint32Array(data.data.buffer);
@@ -279,10 +289,12 @@ function draw(g,left,top,W,H,t,people=[],live=true){
      const len=height[k],d=max(0,y-h+1),end=min(len,y+1);
      const load=crush[k],hit=gustP[k];
      const wind=bend[k]+wave[x+y]+drift,width=wide[k];
+     // Round offsets toward +infinity at ties, including leftward bends.
+     // floor(x + .5) avoids a negative-zero result in this WebKit hot loop.
      if(load===0&&hit===0){
        const factor=wind/((len-1)*18);
        for(let z=d,i=(y-d)*w+x,s=k*span+d;z<end;z++,i-=w,s++){
-         const xx=i+round(factor*z*(z*.61+len*.39));
+         const xx=i+floor(.5+factor*z*(z*.61+len*.39));
          bits[xx]=col[s];roots[xx]=y;
          if(z<width){bits[xx+1]=col[s];roots[xx+1]=y}
        }
@@ -292,7 +304,7 @@ function draw(g,left,top,W,H,t,people=[],live=true){
        const factor=(wind+lean*18/(len-1))/((len-1)*18);
        let prev=x;
        for(let z=d,s=k*span+d;z<end;z++,s++){
-         const xx=x+round(factor*z*(z*.61+len*.39)),yy=y-z+round(z*press);
+         const xx=x+floor(.5+factor*z*(z*.61+len*.39)),yy=y-z+round(z*press);
          const color=strokePixel(col[s],amt,z,len);
          let a=min(prev,xx),b=max(prev,xx)+(z<width?1:0);
          if(xx>prev)a++;
@@ -310,7 +322,7 @@ function draw(g,left,top,W,H,t,people=[],live=true){
  }
  if(live&&loose.length)fly(t,w,h);
  ctx.putImageData(data,0,0);
- g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.drawImage(surface,x0*2-round(left),y0*2-round(top),w*2,h*2);g.restore()
+ g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.drawImage(surface,x0*2-left,y0*2-top,w*2,h*2);g.restore()
 }
 // A ground line sits on the short turf. Taller stems in front interrupt
 // it according to the *visible* height above each root, after wind, steps

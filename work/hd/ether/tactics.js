@@ -347,6 +347,16 @@ const EtherTactics=(()=>{
    const {state,q,side}=action;
    if(state==='attack'){
      v.purpose=defend?'defend':following?'counter':opening?'punish':'attack';
+     // After the team has chosen who attacks and when, distinguish the
+     // ordinary fighter from its variant without changing legal windows.
+     if(options.length>1&&mate&&v.form==='normal'&&mate.form==='normal'&&
+        Boolean(v.kind||v.jade)!==Boolean(mate.kind||mate.jade)){
+       for(const o of options){
+         if(o.s.id===mate.move)o.w=0;
+         else if(o.s.id===mate.last&&mate.since<1.8)o.w*=.2;
+         if(o.s.id===v.kind&&v.cd[v.kind]===undefined)o.w*=2
+       }
+     }
      const choice=pick(options);
      v.velocity=0;start(v,choice.s,choice.variant);return
    }

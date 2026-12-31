@@ -21,6 +21,30 @@ async function scenarios(){
    return Duel.targets()
  }
  select('silver');
+ // This opening originally led both fighters to use the same slam,
+ // despite the second fighter having another legal option. Exercise the
+ // same decisions with a phone-sized 50 ms frame and with a 60 Hz clock.
+ for(const hz of [20,60])for(const [n,pair] of [['normal','jade'],['gravity','normal'],['ram','normal']].entries()){
+   let seed=21920;
+   Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+   Duel.startChallenge();
+   for(let i=0;i<n;i++){Duel.targets().forEach(kill);tick(64)}
+   const [a,b]=Duel.targets(),first=[];
+   check(a!==b&&a.cd!==b.cd&&a.resolve!==b.resolve,'shared combat state');
+   for(let f=0;f<2*hz;f++){
+     clock+=1/hz;stepPlayer(1/hz);
+     for(const {v,reaction,motion} of Duel.sprites(hero)){
+       const type=reaction?.species||(reaction?.jade?'jade':v.form);
+       check(type===pair[v.slot],'lost variant '+[hz,n,v.slot,type]);
+       if(v.move){
+         check(motion.id===v.move&&motion.t===v.time,'wrong motion clock');
+         first[v.slot]??=v.move
+       }
+     }
+   }
+   if(!n)check(first[0]&&first[1]&&first[0]!==first[1],'repeated opener '+[hz,...first]);
+   else check(first[0]===pair[0],'missing signature '+[hz,n,...first])
+ }
  // First decisions against a lone opponent. Only initial spacing and the
  // player's joystick/attack change. Count no-attack trials, too.
  const choices={},pursuit={nearest:Infinity,farthest:0,hits:0};

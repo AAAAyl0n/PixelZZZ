@@ -28,20 +28,20 @@
  border-radius:clamp(12px,4dvh,20px);background:repeating-linear-gradient(-45deg,#0000 0 7px,#00000009 7px 9px),var(--tint);
  color:white;box-shadow:inset 0 0 0 1px #fff3;touch-action:none;-webkit-tap-highlight-color:transparent
 }
-#phoneRoster button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 39%,#0b0d15b0 73%,#0b0d15fa)}
+#phoneRoster button::after,#resultHero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 39%,#0b0d15b0 73%,#0b0d15fa)}
 #phoneRoster button:active{transform:scale(.97);outline:3px solid #cefa60}
-#phoneRoster img{position:absolute;z-index:-2;pointer-events:none}
-#phoneRoster [data-choice=silver]{--tint:#e3ebc8}
-#phoneRoster [data-choice=silver] img{width:220%;left:-91%;top:0;
+#phoneRoster img,#resultHero img{position:absolute;z-index:-2;pointer-events:none}
+:is(#phoneRoster,#phoneResult) [data-choice=silver]{--tint:#e3ebc8}
+:is(#phoneRoster,#phoneResult) [data-choice=silver] img{width:220%;left:-91%;top:0;
  /* The source portrait includes a checkerboard. Clip the selection card
     to the upper silhouette while keeping the shared HUD image intact. */
  clip-path:polygon(39% 21%,43.5% 18%,43.5% 17.5%,46% 16.7%,48.3% 17.2%,50% 15.6%,52.5% 14.8%,54% 15%,58% 13.2%,58% 12%,57.3% 11%,57.5% 8.5%,59.4% 4.5%,58.8% 4%,61% 1.7%,61.7% 2%,64% .7%,66% .2%,70.6% .7%,71.2% .5%,73.7% 2.6%,77% 6.3%,79.6% 9%,80.6% 11.8%,79.4% 13.1%,77.8% 14.7%,76.4% 14.6%,74.7% 16.4%,72% 16.2%,70.4% 17.2%,72.8% 20.4%,75% 22.3%,75.7% 21.3%,76.6% 21.3%,77.7% 26%,79% 27.4%,78.7% 31%,80.8% 37.7%,84% 44.4%,95% 48%,85% 63%,40% 63%,45% 46%,39% 37%,37% 29%)
 }
-#phoneRoster [data-choice=billy]{--tint:#f6bf72}
-#phoneRoster [data-choice=billy] img{width:183%;left:-47%;top:-12%}
-#phoneRoster [data-choice=manato]{--tint:#b2c5df}
-#phoneRoster [data-choice=manato] img{width:184%;left:-35%;top:0}
-#phoneRoster span{font-size:clamp(18px,5.6dvh,26px);font-weight:850;line-height:1.3}
+:is(#phoneRoster,#phoneResult) [data-choice=billy]{--tint:#f6bf72}
+:is(#phoneRoster,#phoneResult) [data-choice=billy] img{width:183%;left:-47%;top:-12%}
+:is(#phoneRoster,#phoneResult) [data-choice=manato]{--tint:#b2c5df}
+:is(#phoneRoster,#phoneResult) [data-choice=manato] img{width:184%;left:-35%;top:0}
+#phoneRoster span,#resultHero span{font-size:clamp(18px,5.6dvh,26px);font-weight:850;line-height:1.3}
 #phoneRoster small{font-size:clamp(12px,3.5dvh,16px);color:#cefa60;font-weight:650}
 #leaveArena{position:fixed;z-index:20;top:max(8px,env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));background:#11182799}
 .playingWide,.playingWide body{overflow:hidden;overscroll-behavior:none;touch-action:none}
@@ -113,3 +113,31 @@
  background:#151b2780
 }
 .playingWide #stage #combatHud{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+
+#phoneResult{
+ --result-color:#cefa60;--space-result:clamp(16px,5dvh,30px);
+ width:min(82vw,660px);max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px);
+ color:white;background:#191b21;border:1px solid #ffffff1f;border-radius:20px;overflow:hidden;
+ padding:0;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 16px 60px #0006
+}
+#phoneResult.lost{--result-color:#ff946d}
+#phoneResult[open]{display:grid;grid-template-columns:29% 1fr}
+#phoneResult::backdrop{background:#090c16bd;touch-action:none}
+#resultHero{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-end;padding:16px;
+ background:repeating-linear-gradient(-45deg,#0000 0 7px,#00000009 7px 9px),var(--tint)
+}
+#resultBody{padding:var(--space-result);min-width:0;display:grid;gap:var(--space-result)}
+#resultTitle{outline:none;font-size:clamp(28px,8.5dvh,44px);font-weight:950;line-height:1.15;color:var(--result-color);transform:skewX(-8deg)}
+#resultInfo{display:grid;grid-template-columns:repeat(3,1fr);margin:0;font-variant-numeric:tabular-nums}
+#resultInfo div+div{padding-left:12%;border-left:1px solid #ffffff24}
+#resultInfo dt{font-size:clamp(12px,1.7vw,14px);color:#bfc1cb}
+#resultInfo dd{font-size:clamp(19px,3vw,26px);font-weight:750;line-height:1.2;margin:5px 0 0}
+#resultActions{display:flex;gap:10px}
+#resultActions button{flex:1;background:#34363e;height:clamp(44px,12dvh,52px);border-radius:12px;font-size:clamp(13px,1.8vw,16px);font-weight:700;touch-action:none}
+#resultActions #retryChallenge{background:#cefa60;color:#14161b}
+#resultActions button:active{transform:scale(.96)}
+@media(orientation:portrait),(max-width:540px){
+ #phoneResult[open]{grid-template-columns:1fr;width:min(92vw,400px);--space-result:18px}
+ #resultHero{display:none}
+}

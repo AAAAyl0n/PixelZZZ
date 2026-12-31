@@ -74,6 +74,9 @@ module.exports=html=>{
        a*=1-smooth((1-u*u-v*v)*2.7)*smooth(crystal.f)
      }`);
  sub("cam=[l,top,zoomK];",`[l,top]=Duel.camera(l,top,W,H,p,zoomK);
+ // Snap the shared camera in backing pixels, before terrain, actors and
+ // targeting are projected. Rounding separately makes grass shimmer.
+ l=Math.round(l*zoomK)/zoomK;top=Math.round(top*zoomK)/zoomK;
  cam=[l,top,zoomK];`);
  sub('let zoomK=[1,1.65,2.6][zoom]', 'let zoomK=Duel.zoom([1,1.65,2.6][zoom])');
  sub('let lastColdHit=false;',js+'\nlet lastColdHit=false;');
@@ -117,7 +120,7 @@ module.exports=html=>{
  if(Duel.recoil)p={...p,shock:Duel.recoil};
  let light=Turf.light(p.x,p.y);
  p={...p,illumination:Pigment.probe(p.x,p.y)};
- for(const v of enemies)v.prepared={arena:true,illumination:Pigment.probe(v.x,v.y,v.lift)};
+ for(const v of enemies)v.prepared={arena:true,slot:v.v.slot,form:v.v.form,illumination:Pigment.probe(v.x,v.y,v.lift)};
  Turf.draw(g,l,top,W,H,clock,[[p.x,p.y,!auto&&hero.act==='dash'],...enemies.filter(v=>!v.lift).map(v=>[v.x,v.y])]);g.translate(-l,-top);
  const layer=(alpha,fn)=>{
    if(alpha===1){fn();return}
@@ -134,10 +137,7 @@ module.exports=html=>{
      // occludes the entire effect along with the attacking body.
      const fx=fxOn&&!Duel.ended&&v.v.spec;
      if(fx)EtherFX.draw(g,v.v,false);
-     const original=Rival.form;
-     if(v.v.form)Rival.setForm(v.v.form);
      const visible=Rival.draw(g,v.x,v.y-v.lift,...v.pose,Turf.light(v.x,v.y),v.flash,v.variant,v.motion,v.reaction,true,v.prepared);
-     Rival.setForm(original);
      if(fx)EtherFX.draw(g,v.v,true,visible);
      if(!v.lift)Turf.foreground(g,v.x,v.y)
    })})

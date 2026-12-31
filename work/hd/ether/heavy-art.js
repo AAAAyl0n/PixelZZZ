@@ -48,7 +48,8 @@ const HeavyArt=(()=>{
    }
    return {pt,line,face,blit,clear:()=>{rgba.fill(0);if(mask)mask.fill(0)}}
  }
- let floorTile,gemTile;
+ let floorTile;
+ const gems=[];
  // The pressure front is carried by the grass. Only broken glints of
  // air and a few lifted, tumbling blades are drawn above that surface.
  function pressure(g,s,fx){
@@ -121,7 +122,8 @@ const HeavyArt=(()=>{
  }
  function crystal(g,s,p,t,fx,opacity=1){
    const i=p.index;
-   gemTile??=layer(50,50,25,39,true);
+   // All four shards can be visible in the same composite.
+   const gemTile=gems[i]??=layer(50,50,25,39,true);
    gemTile.clear();
    const {face,pt,line}=gemTile;
    const fade=clamp((.40-t)/.105);
