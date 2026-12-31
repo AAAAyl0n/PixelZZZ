@@ -108,7 +108,7 @@ const PlayerGuard=(()=>{
    q.window=Math.max(0,q.window-dt);
    // With a mouse, strafe without losing aim. Keyboard and touch face
    // the last movement direction while braced.
-   if(!cursor&&md!==null)a.aim=md;
+   if(!cursor&&!lockedEnemy()&&md!==null)a.aim=md;
    faceStep(a,dt);
    footwork(a,q.brace?null:md,dt,.32);
    bound(a);a.act=md===null||q.brace?'idle':'run';

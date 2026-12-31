@@ -90,6 +90,7 @@ function update(dt){
    }else p=stepPlayer(paused?0:dt);
    mainFrame=p;numbers=numbers.filter(v=>clock-v.t<.7);if(clock>=streak)hits=0;
    field(p);if(!auto)drawStamina(hero);
+   paintLock();
    const status=paused?'已暂停':hero.act==='dash'?'闪步':hero.sprinting?'疾跑':
      Duel.active()&&Duel.result.simulation==='a'?'第 '+Duel.result.wave+' / 2 波':'';
    const message=hits?status+(status?' · ':'')+hits+' 连击':status;
@@ -153,6 +154,7 @@ addEventListener('keyup',e=>{
 let mouseId=null,chordAttack=false;
 function releasePointer(){chordAttack=false;hero.held=false;mouseId=null}
 function clearInputs(){
+ releaseLock();
  PlayerGuard.clear();
  keys.clear();joy=null;releasePointer();hero.queue=false;hero.evade=null;
  joyEl.firstElementChild.style.transform='';

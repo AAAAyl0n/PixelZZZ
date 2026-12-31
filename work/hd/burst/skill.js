@@ -2,6 +2,7 @@
 // playback speed, recovery and the actual input gate always agree.
 const DashSkill=(()=>{
  const button=$('rush'),arc=$('dashArc'),seconds=$('dashSeconds');
+ const ring=button.querySelector('.evade circle');
  const pointer=matchMedia('(pointer:coarse)');
  const key=()=>{button.querySelector('.dashKey').textContent=pointer.matches?'闪步':'Shift'};
  key();pointer.addEventListener('change',key);
@@ -13,7 +14,7 @@ const DashSkill=(()=>{
    const left=a.dashCooldown,remaining=left>0?Math.max(1,Math.ceil(left*10-1e-7)):0;
    const progress=Math.round(1000*left/pace.dashCD);
    if(progress!==lastArc){
-     lastArc=progress;arc.setAttribute('stroke-dashoffset',String(progress/10));
+     lastArc=progress;ring.setAttribute('stroke-dashoffset',String(progress/10));arc.setAttribute('stroke-dashoffset',String(progress/10));
    }
    if(lastTick!==remaining){
      lastTick=remaining;

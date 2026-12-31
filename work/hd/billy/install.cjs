@@ -65,7 +65,7 @@ module.exports=function install(html){
  change('if((silver||manato)&&mode===2)','if((silver||manato||billy)&&mode===2)');
  change("const title=manato?'狛野真斗':silver?'安比':'棕发剑士';","const title=billy?'比利':manato?'狛野真斗':silver?'安比':'棕发剑士';");
  change('drawHeadIcon(icon,isManato()?Parts.m_front:Parts.front);','drawHeadIcon(icon,isBilly()?Parts.b_front:isManato()?Parts.m_front:Parts.front);');
- change('const single=isSilverHero()||isManato();',"const single=isSilverHero()||isManato()||isBilly();\n  names[1]=isBilly()?'双枪':'双匕';$('pad').textContent=isBilly()?'射':'攻';");
+ change('const single=isSilverHero()||isManato();',"const single=isSilverHero()||isManato()||isBilly();\n  names[1]=isBilly()?'双枪':'双匕';$('pad').setAttribute('aria-label',isBilly()?'射击':'攻击');");
  change("game.setAttribute('aria-label','演武场，方向键移动，Shift 闪步后疾跑，停步结束，J 连击'", "game.setAttribute('aria-label',isBilly()?'演武场，移动与瞄准独立，左键或 J 连射，Shift 闪步后疾跑':'演武场，方向键移动，Shift 闪步后疾跑，停步结束，J 连击'");
  change('el.hidden=el.disabled=single&&i!==(isManato()?2:0);\n    if(i!==1){','el.hidden=el.disabled=single&&i!==(isBilly()?1:isManato()?2:0);\n    {');
  change("el.title=single?(isManato()?'狛野真斗 · 大剑'", "el.title=single?(isBilly()?'比利 · 双枪':isManato()?'狛野真斗 · 大剑'");

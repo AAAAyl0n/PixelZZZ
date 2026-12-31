@@ -53,6 +53,8 @@ function stepStamina(a,dt){
  a.afterCost=Math.max(a.stamina,a.afterCost-dt*80);
 }
 function pointerFacing(a){
+ const focus=lockedEnemy();
+ if(focus)return dir(focus.x-a.x,(focus.y-a.y)/.78);
  if(!cursor)return joy??a.aim;
  const x=cam[0]+cursor[0]/cam[2]-a.x,y=cam[1]+cursor[1]/cam[2]-a.y+46;
  if(x*x+y*y<49)return a.aim;
@@ -327,7 +329,7 @@ const fitViewport=(()=>{
    // editor and reference frames keep their original coordinate system.
    const w=mode?1260:Math.max(1,Math.round(rect.right*dpr)-Math.round(rect.left*dpr));
    const h=mode?530:Math.max(1,Math.round(rect.bottom*dpr)-Math.round(rect.top*dpr));
-   viewScale=mode?1:w/arenaWidth;
+   viewScale=mode?1:(document.documentElement.classList.contains("playingWide")?Math.min(w,h*1.6):w)/arenaWidth;
    if(game.width===w&&game.height===h)return;
    if(cursor){cursor[0]*=w/game.width;cursor[1]*=h/game.height}
    game.width=w;game.height=h

@@ -11,7 +11,8 @@ module.exports=function battleFrame(html){
  // Frame the two fighters together during close combat. As the target
  // leaves the view the player smoothly becomes the sole camera anchor.
  replace('let zoomK=Duel.zoom([1,1.65,2.6][zoom]),W=1260/zoomK,H=530/zoomK;',`const zoomK=Duel.zoom([1,1.65,2.6][zoom]),W=game.width/zoomK,H=game.height/zoomK;
- const dx=foe[0]-p.x,dy=foe[1]-p.y;
+ const focus=lockedEnemy();
+ const dx=(focus?.x??foe[0])-p.x,dy=(focus?.y??foe[1])-p.y;
  const near=1-ease((Math.max(Math.abs(dx)/W,Math.abs(dy)/H)-.4)/.6);`);
  replace('cap(p.x+(foe[0]-p.x)*.35,W/2,1260-W/2),cy=cap(p.y-', 'p.x+dx*.35*near,cy=p.y-');
  replace(',H/2,530-H/2);',';');

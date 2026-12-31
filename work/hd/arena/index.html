@@ -20,6 +20,7 @@
 #stage>#rangeMeadow{z-index:-2}
 #stage>#enemyRanges{z-index:-1}
 #stage:not([data-mode="0"])>:is(#rangeMeadow,#enemyRanges),main[data-studio] :is(#rangeMeadow,#enemyRanges){display:none}
+{{arena/mobile.css}}
 </style></head>
 <body><main>
 <aside id="rail" aria-label="工作区菜单">
@@ -88,7 +89,8 @@
 <div id="theatre">
 <section id="stage" data-mode="0"><canvas id="game" width="1260" height="530" tabindex="0" aria-label="演武场，方向键移动，Shift 闪步后疾跑，停步结束，J 连击，数字键切换武器"></canvas>
 <meter id="stamina" aria-label="体力" min="0" max="100" value="100" low="20" optimum="100"></meter><button id="rush" aria-label="闪步后疾跑">冲</button>
-<label id="title1" hidden></label><label id="title2" hidden>拆件动画</label><label id="tag" hidden></label><div id="stick"><b></b></div><button id="pad">攻</button><button id="brace" aria-label="按住格挡" aria-keyshortcuts="K">防</button></section>
+<label id="title1" hidden></label><label id="title2" hidden>拆件动画</label><label id="tag" hidden></label><button id="targetLock" aria-label="锁定或切换敌人，长按解除" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1"/></svg></button>
+<div id="targetMark" hidden></div><div id="stick"><b></b></div><button id="pad" aria-label="攻击"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 17 4 21 3 20 7 11 16M5 10l9 9M9.5 14.5 4 20m-1-1 2 2"/></svg></button><button id="brace" aria-label="按住格挡" aria-keyshortcuts="K"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21 6v5q0 6-9 11-9-5-9-11V6Z"/><path d="M12 7v10"/></svg></button></section>
 <div id="transport">
  <div id="weapons"></div>
  <button id="etherealForm"><i data-icon="switch"></i><span></span></button>
@@ -117,6 +119,13 @@
  </div>
 </dialog>
 </main>
+<button id="leaveArena" aria-label="退出全屏" hidden><svg viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></svg></button>
+<dialog id="phoneStart" aria-labelledby="phoneTitle">
+ <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="15" width="40" height="23" rx="5"/><path d="M38 24v5M12 10q10-10 24 0m0-6v6h-6"/></svg>
+ <h2 id="phoneTitle">请横屏游玩</h2>
+ <button id="enterArena">进入全屏</button>
+ <button id="skipArena">暂不进入</button>
+</dialog>
 <script>
 'use strict';
 const Parts={{kit/parts.json}},refInfo={{arena/timing.json}};
@@ -125,5 +134,5 @@ const Parts={{kit/parts.json}},refInfo={{arena/timing.json}};
 {{arena/projection.js}}
 {{arena/grass.js}}{{fx3.js}}
 {{rival/grid-rival.js}}
-{{arena/combat.js}}{{arena/audio.js}}{{arena/ui.js}}{{arena/workspace.js}}
+{{arena/target.js}}{{arena/combat.js}}{{arena/audio.js}}{{arena/ui.js}}{{arena/workspace.js}}{{arena/mobile.js}}
 </script></body></html>
