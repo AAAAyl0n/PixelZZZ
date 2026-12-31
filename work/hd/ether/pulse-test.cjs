@@ -1,6 +1,6 @@
 'use strict';
 // node work/hd/ether/pulse-test.cjs [dist/index.html]
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');
 const path=require('node:path'),{pathToFileURL}=require('node:url');
 async function fixed(){
  await arenaReady;cancelAnimationFrame(loopId);
@@ -122,12 +122,49 @@ async function fixed(){
  }
  return report
 }
-(async()=>{
- const browser=await chromium.launch({channel:'chrome'});
+function refraction(){
+ const canvas=document.createElement('canvas');
+ canvas.width=980;canvas.height=650;
+ const c=canvas.getContext('2d'),proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+ const reads=[],bands=new Set(),x=490,y=325,depth=EtherMoves.depth;
+ proto.drawImage=function(src,...args){
+   if(src===canvas)reads.push(args);
+   if(this===c)bands.add(src);
+   return draw.call(this,src,...args)
+ };
  try{
-   const p=await browser.newPage({offline:true}),errors=[];
+   for(let i=0;i<8;i++){
+     const angle=i*Math.PI/4;
+     reads.length=0;bands.clear();
+     c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);
+     // A dark dot underneath each crest must move, even after rotating
+     // and reusing the three scratch surfaces from the preceding frame.
+     const dots=[-1,0,1].map(side=>{
+       const a=angle+side*EtherPulse.spec.arc*2/3,r=EtherPulse.spec.max*.91;
+       return [Math.round(x+r*Math.cos(a)),Math.round(y+depth*r*Math.sin(a))]
+     });
+     c.fillStyle='#000';
+     for(const [u,v] of dots)c.fillRect(u,v,1,1);
+     EtherPulse.wave(c,{x,y:y+57,facing:i,angle},EtherPulse.duration);
+     if(reads.length!==1||reads[0].length!==8||reads[0][2]*reads[0][3]>=canvas.width*canvas.height)
+       throw Error('Expected one cropped snapshot at direction '+i);
+     if(bands.size!==3||dots.some(([u,v])=>c.getImageData(u,v,1,1).data[0]<50))
+       throw Error('Missing or shared refraction patch at direction '+i)
+   }
+   reads.length=0;
+   EtherPulse.wave(c,{x:-900,y,facing:0,angle:0},EtherPulse.duration);
+   EtherPulse.wave(c,{x,y,facing:0,angle:0},EtherPulse.duration,false);
+   if(reads.length)throw Error('Offscreen or disabled pulse sampled the scene')
+ }finally{proto.drawImage=draw}
+}
+(async()=>{
+ const safari=process.env.BROWSER==='webkit';
+ const browser=safari?await webkit.launch():await chromium.launch({channel:'chrome'});
+ try{
+   const p=await browser.newPage({offline:!safari,reducedMotion:'no-preference'}),errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    await p.goto(pathToFileURL(path.resolve(process.argv[2]||'dist/index.html')).href+'?duel=a&etherDebug=1');
-   console.log('Jade pulse',await p.evaluate(fixed));assert.deepEqual(errors,[])
+   console.log('Jade pulse',await p.evaluate(fixed));
+   await p.evaluate(refraction);assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

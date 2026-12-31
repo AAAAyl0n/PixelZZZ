@@ -14,6 +14,8 @@ const BillyFire=(()=>{
      return [v.x,v.y-(v.form==='heavy'?72:56)-(v.lift||0)]
    }
    if(a.target)return a.target;
+   const stick=a===hero&&AttackStick.aim;
+   if(stick)return [a.x+600*stick.x,a.y-54+600*stick.y];
    const focus=lockedEnemy();
    if(focus)return [focus.x,focus.y-(focus.form==='heavy'?72:56)-(focus.lift||0)];
    if(!cursor){

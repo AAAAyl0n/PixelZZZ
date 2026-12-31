@@ -2,9 +2,27 @@
 // object identity, even when a new wave reuses a slot.
 let focusUnit=null,lockTimer=null,lockPointer=null;
 const lockButton=document.getElementById('targetLock'),lockMark=document.getElementById('targetMark');
+// Only the camera's horizontal lead eases. Aim switches immediately;
+// player movement, slam framing and shake retain their normal timing.
+// Use the simulation clock, since aiming can query the view several times
+// in one frame. A second switch starts from the current blend.
+const lockPan={
+ at:-Infinity,from:0,current:0,
+ select(unit){
+   if(focusUnit===unit)return;
+   focusUnit=unit;
+   this.from=this.current;this.at=clock
+ },
+ reset(){this.at=-Infinity;this.current=0},
+ offset(goal){
+   const t=(clock-this.at)/.24;
+   this.current=t>=1?goal:mix(this.from,goal,ease(t));
+   return this.current
+ }
+};
 function releaseLock(){
  clearTimeout(lockTimer);lockPointer=null;
- focusUnit=null;lockMark.hidden=true;lockButton.setAttribute('aria-pressed','false')
+ lockPan.select(null);lockMark.hidden=true;lockButton.setAttribute('aria-pressed','false')
 }
 function lockedEnemy(){
  if(!focusUnit)return null;
@@ -21,7 +39,7 @@ function cycleTarget(){
  if(!units.length)return releaseLock();
  const i=units.indexOf(focusUnit);
  const distance=v=>Math.hypot(v.x-hero.x,(v.y-hero.y)/.78);
- focusUnit=i<0?units.reduce((a,b)=>distance(a)<=distance(b)?a:b):units[(i+1)%units.length];
+ lockPan.select(i<0?units.reduce((a,b)=>distance(a)<=distance(b)?a:b):units[(i+1)%units.length]);
  cursor=null;
  lockButton.setAttribute('aria-pressed','true')
 }

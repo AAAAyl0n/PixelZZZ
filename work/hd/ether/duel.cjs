@@ -80,7 +80,7 @@ module.exports=html=>{
  cam=[l,top,zoomK];`);
  sub('let zoomK=[1,1.65,2.6][zoom]', 'let zoomK=Duel.zoom([1,1.65,2.6][zoom])');
  sub('let lastColdHit=false;',js+'\nlet lastColdHit=false;');
- sub('function clearHits(){Turf.reset();','function clearHits(){Duel.reset();Turf.reset();');
+ sub('function clearHits(){Turf.reset();','function clearHits(){lockPan.reset();Duel.reset();Turf.reset();');
  sub('function restart(asAuto=true){clearInputs();','function restart(asAuto=true){if(asAuto)Duel.off();clearInputs();');
  sub('if(v===mode)return;\n mode=v;', 'if(v===mode)return;\n if(v)Duel.off();\n mode=v;');
  sub('cold=isSilverHero()&&hero.move===2){','cold=isSilverHero()&&hero.move===2,target=null,segment=0,at=null,clip=hero.attack){');

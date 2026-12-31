@@ -53,6 +53,7 @@ function stepStamina(a,dt){
  a.afterCost=Math.max(a.stamina,a.afterCost-dt*80);
 }
 function pointerFacing(a){
+ if(a===hero&&AttackStick.aim)return AttackStick.aim.d;
  const focus=lockedEnemy();
  if(focus)return dir(focus.x-a.x,(focus.y-a.y)/.78);
  if(!cursor)return joy??a.aim;

@@ -44,32 +44,57 @@ const EtherPulse=(()=>{
  // Keep the pressure in the scene colours. Displace a bounded patch
  // along the strike, feathering its edges without drawing a bright rim.
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- let band;
- function refract(g,angle,r,fade){
+ // Capture the visible front once. Each feather has its own surface:
+ // deferred canvas draws cannot see another wing's pixels.
+ const buffers=[];
+ function surface(i,w,h){
+   const c=buffers[i]??=document.createElement('canvas').getContext('2d');
+   if(c.canvas.width<w)c.canvas.width=Math.ceil(w/128)*128;
+   if(c.canvas.height<h)c.canvas.height=Math.ceil(h/128)*128;
+   c.clearRect(0,0,c.canvas.width,c.canvas.height);
+   return c
+ }
+ function refract(g,a,r,fade,wing){
    if(reduce.matches||r<4||fade<.01)return;
-   const m=g.getTransform(),dx=Math.cos(angle),dy=Math.sin(angle);
-   const reach=28+r*.67;
-   const w=Math.ceil(m.a*reach),h=Math.ceil(m.d*reach);
-   const x=Math.round(m.e+m.a*dx*r)-w,y=Math.round(m.f+m.d*dy*r)-h;
-   if(x>=g.canvas.width||y>=g.canvas.height||x+2*w<=0||y+2*h<=0)return;
-   band??=document.createElement('canvas').getContext('2d');
-   if(band.canvas.width<2*w||band.canvas.height<2*h){
-     band.canvas.width=Math.ceil(2*w/256)*256;
-     band.canvas.height=Math.ceil(2*h/256)*256
+   const m=g.getTransform(),rx=28+r*.08,ry=13+r*.58;
+   const {width,height}=g.canvas,parts=[];
+   let l=width,t=height,right=0,bottom=0;
+   for(const side of [-1,1,0]){
+     const alpha=side?wing:fade;
+     if(alpha<.01)continue;
+     const angle=a+side*spec.arc*2/3,dx=Math.cos(angle),dy=Math.sin(angle);
+     const cx=Math.round(m.e+m.a*dx*r)-m.a*dx*r*.09,cy=Math.round(m.f+m.d*dy*r)-m.d*dy*r*.09;
+     // Project just the rotated ellipse onto each screen axis.
+     const ex=m.a*Math.hypot(dx*rx,dy*ry),ey=m.d*Math.hypot(dy*rx,dx*ry);
+     const x=Math.max(0,Math.floor(cx-ex)),y=Math.max(0,Math.floor(cy-ey));
+     const x1=Math.min(width,Math.ceil(cx+ex)),y1=Math.min(height,Math.ceil(cy+ey));
+     if(x1<=x||y1<=y)continue;
+     const sx=x-m.a*dx*5*alpha,sy=y-m.d*dy*5*alpha;
+     parts.push({angle,alpha,cx,cy,x,y,w:x1-x,h:y1-y,sx,sy});
+     l=Math.min(l,sx);t=Math.min(t,sy);
+     right=Math.max(right,sx+x1-x);bottom=Math.max(bottom,sy+y1-y)
    }
-   band.clearRect(0,0,2*w,2*h);
-   const ox=-x+m.a*dx*5*fade,oy=-y+m.d*dy*5*fade;
-   const meadow=g.canvas===game&&EtherRanges.terrain;
-   if(meadow)band.drawImage(meadow,ox,oy);
-   band.drawImage(g.canvas,ox,oy);
-   band.save();band.translate(w,h);band.scale(m.a,m.d);band.rotate(angle);
-   band.translate(-r*.09,0);band.scale(28+r*.08,13+r*.58);
-   const mask=band.createRadialGradient(0,0,0,0,0,1);
-   mask.addColorStop(0,'#000');mask.addColorStop(.53,'#000a');mask.addColorStop(1,'#0000');
-   band.globalCompositeOperation='destination-in';
-   band.fillStyle=mask;band.fillRect(-20,-20,40,40);band.restore();
-   g.save();g.resetTransform();g.globalAlpha*=.83*fade;
-   g.drawImage(band.canvas,0,0,2*w,2*h,x,y,2*w,2*h);g.restore()
+   l=Math.max(0,Math.floor(l));t=Math.max(0,Math.floor(t));
+   const w=Math.min(width,Math.ceil(right))-l,h=Math.min(height,Math.ceil(bottom))-t;
+   if(w<=0||h<=0)return;
+   const scene=surface(0,w,h),meadow=g.canvas===game&&EtherRanges.terrain;
+   if(meadow)scene.drawImage(meadow,l,t,w,h,0,0,w,h);
+   scene.drawImage(g.canvas,l,t,w,h,0,0,w,h);
+   g.save();g.resetTransform();
+   const opacity=g.globalAlpha;
+   for(const [i,p] of parts.entries()){
+     const band=surface(i+1,p.w,p.h);
+     band.drawImage(scene.canvas,p.sx-l,p.sy-t,p.w,p.h,0,0,p.w,p.h);
+     band.save();band.translate(p.cx-p.x,p.cy-p.y);band.scale(m.a,m.d);band.rotate(p.angle);
+     band.scale(rx,ry);
+     const mask=band.createRadialGradient(0,0,0,0,0,1);
+     mask.addColorStop(0,'#000');mask.addColorStop(.53,'#000a');mask.addColorStop(1,'#0000');
+     band.globalCompositeOperation='destination-in';
+     band.fillStyle=mask;band.fillRect(-1,-1,2,2);band.restore();
+     g.globalAlpha=opacity*.83*p.alpha;
+     g.drawImage(band.canvas,0,0,p.w,p.h,p.x,p.y,p.w,p.h)
+   }
+   g.restore()
  }
  // A short fracture at the shell, then a spray of tapered chips in
  // the direction of travel. All paths are deterministic under scrubbing.
@@ -83,8 +108,7 @@ const EtherPulse=(()=>{
    // the three patches small and avoid stacking them at the origin.
    const fade=1-ease((age-.115)/.17);
    const wing=fade*ease((r-14)/65);
-   for(const side of [-1,1])refract(g,a+side*spec.arc*2/3,r,wing);
-   refract(g,a,r,fade);
+   refract(g,a,r,fade,wing);
    g.rotate(a);
    const flash=1-ease(age/.105);
    if(flash){

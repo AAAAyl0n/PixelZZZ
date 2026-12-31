@@ -56,9 +56,11 @@ function stirJade(s){
    }
  }
 }
-function pressMeadow(s){
- const {end,delay,drift}=HammerField.ring,depth=s.waveDepth;
- if(s.age<delay-.04||s.age>delay+HammerField.ring.fadeEnd+.48)return;
+// Root positions, incoming directions and contact times are fixed at
+// impact. Cache them per strike; only the spring response varies per tick.
+const pressureStems=new WeakMap();
+function sampleStems(s){
+ const {end,drift}=HammerField.ring,depth=s.waveDepth,stems=[];
  const limit=end+drift+7;
  for(let y=floor((s.y-limit*depth)*.5);y<=(s.y+limit*depth+16)*.5;y++){
    const row=(y&M)*count;
@@ -75,17 +77,27 @@ function pressMeadow(s){
      const travel=r-q.offset*smooth(r/112);
      if(travel>=end+drift)continue;
      const contact=HammerField.arrival(travel);
-     const dt=s.age-contact-(height[k]-12)*.0013;
-     if(dt<-.032||dt>.48)continue;
      const decay=q.settle*(.95+.07*sin(k*1.71));
-     const press=smooth((dt+.032)/.053)*(1-smooth((dt-.018)/(.225*decay)));
-     const spring=smooth((dt-.155*decay)/(.11*decay))*(1-smooth((dt-.265*decay)/(.133*decay)));
      const bendGain=.52+.48*HammerField.rimGain(travel);
      const gain=HammerField.strength(q,contact)*bendGain*smooth((end+drift-travel)/36)*(.97+.075*sin(k*2.57));
-     const away=x/r;
-     gustX[k]+=gain*(away*height[k]*1.04+bend[k]*.63)*(press-.14*spring);
-     gustP[k]+=gain*(1+.19*v/r)*(press+.025*spring)
+     if(gain)stems.push(k,contact,decay,gain*(x/r*height[k]*1.04+bend[k]*.63),gain*(1+.19*v/r))
    }
+ }
+ pressureStems.set(s,stems);
+ return stems
+}
+function pressMeadow(s){
+ const {delay,fadeEnd}=HammerField.ring;
+ if(s.age<delay-.04||s.age>delay+fadeEnd+.48)return;
+ const stems=pressureStems.get(s)||sampleStems(s);
+ for(let i=0;i<stems.length;i+=5){
+   const k=stems[i],dt=s.age-stems[i+1]-(height[k]-12)*.0013;
+   if(dt<-.032||dt>.48)continue;
+   const decay=stems[i+2];
+   const press=smooth((dt+.032)/.053)*(1-smooth((dt-.018)/(.225*decay)));
+   const spring=smooth((dt-.155*decay)/(.11*decay))*(1-smooth((dt-.265*decay)/(.133*decay)));
+   gustX[k]+=stems[i+3]*(press-.14*spring);
+   gustP[k]+=stems[i+4]*(press+.025*spring)
  }
 }
 // A short moving fold refracts only the meadow. Leave sprites, shadows,
@@ -98,23 +110,28 @@ function refractMeadow(s,w,h){
  if(!attack||s.age>delay+HammerField.ring.fadeEnd)return;
  const radius=HammerField.visualRadius(s.age),reach=radius+30;
  const contrast=attack*HammerField.rimGain(radius);
- const spread=smooth((radius-45)/135);
+ const spread=smooth((radius-45)/135),drift=smooth(radius/112);
+ if(contrast<.002)return;
  const x0=max(0,floor((s.x-reach)/2)-viewX-4),x1=min(w-1,floor((s.x+reach)/2)-viewX+4);
  const y0=max(0,floor((s.y-depth*reach)/2)-viewY-4),y1=min(h-1,floor((s.y+depth*reach)/2)-viewY+4);
  const bw=x1-x0+1,bh=y1-y0+1;
  if(bw<3||bh<3)return;
- if(airBuffer.length<bw*bh)airBuffer=new Uint32Array(bw*bh+1024);
+ if(airBuffer.length<bw*bh)airBuffer=new Uint32Array(max(4096,2*airBuffer.length,bw*bh));
+ const inner=max(9,radius-29),outer=radius+29;
  for(let y=y0;y<=y1;y++)airBuffer.set(bits.subarray(y*w+x0,y*w+x1+1),(y-y0)*bw);
  for(let y=y0;y<=y1;y++){
    const dy=(2*(y+viewY)+1-s.y)/depth,dy2=dy*dy;
+   if(dy2>outer*outer)continue;
    for(let x=x0;x<=x1;x++){
-     const dx=2*(x+viewX)+1-s.x,r=Math.sqrt(dx*dx+dy2);
-     if(r<9||abs(r-radius)>29)continue;
+     const dx=2*(x+viewX)+1-s.x,d2=dx*dx+dy2;
+     if(d2<inner*inner||d2>outer*outer)continue;
+     const r=Math.sqrt(d2);
      const q=HammerField.ray(s,dx,dy);
      const alpha=contrast*HammerField.strength(q,s.age);
      if(alpha<.002)continue;
-     const t=r-radius-q.offset*smooth(radius/112)+1.25*sin((x+viewX)*.29+(y+viewY)*.72);
+     const t=r-radius-q.offset*drift+1.25*sin((x+viewX)*.29+(y+viewY)*.72);
      const crest=smooth(1-abs(t-2)/(6+1.6*spread)),wake=smooth(1-abs(t+8)/(11+2*spread));
+     if(!crest&&!wake)continue;
      const push=(2.45*crest-1.45*wake)/r;
      const u=cut(round(x-dx*push)-x0,0,bw-1),v=cut(round(y-dy*push*.73)-y0,0,bh-1);
      const c=airBuffer[v*bw+u],i=y*w+x,b=bits[i];

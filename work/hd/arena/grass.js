@@ -265,17 +265,9 @@ function foreground(g,x,y,ox=0,oy=0,raised=null){
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.drawImage(front,left*2-ox,top*2-oy,fw*2,fh*2);g.restore()
 }
 
-function draw(g,left,top,W,H,t,people=[],live=true){
- nextFront=0;
- const x0=floor(left/2)-16,y0=floor(top/2)-3,w=((W+1)>>1)+33,h=((H+1)>>1)+7;
- if(surface.width!==w||surface.height!==h||!bits){
-   surface.width=w;surface.height=h;roots=new Uint16Array(w*h);data=ctx.createImageData(w,h);bits=new Uint32Array(data.data.buffer);
-   if(wave.length<w+h+span+32)wave=new Float32Array(w+h+span+32)
- }
-
- for(let x=0;x<w+h+span+20;x++)wave[x]=1.9*sin((x+x0+y0)*.035-t*2.4)+.86*sin((x+x0+y0)*.074-t*3.26);
- viewX=x0;viewY=y0;roots.fill(0);
- tread(people,t,live);
+// Keep the hot raster loop separate from the changing sets of enemy
+// attacks. On WebKit a new effect could slow this entire loop for a frame.
+function growBlades(x0,y0,w,h,t){
  const wrap=x0&M;
  for(let j=0;j<h;j++){
    let row=((y0+j)&M)<<10;
@@ -293,10 +285,14 @@ function draw(g,left,top,W,H,t,people=[],live=true){
      // floor(x + .5) avoids a negative-zero result in this WebKit hot loop.
      if(load===0&&hit===0){
        const factor=wind/((len-1)*18);
-       for(let z=d,i=(y-d)*w+x,s=k*span+d;z<end;z++,i-=w,s++){
-         const xx=i+floor(.5+factor*z*(z*.61+len*.39));
+       for(let z=d,i=(y-d)*w,s=k*span+d;z<end;z++,i-=w,s++){
+         // A gust can push a tip past the row edge. Keep it out of
+         // neighbouring rows and avoid out-of-bounds stores in WebKit.
+         const u=x+floor(.5+factor*z*(z*.61+len*.39));
+         if(u<0||u>=w)continue;
+         const xx=i+u;
          bits[xx]=col[s];roots[xx]=y;
-         if(z<width){bits[xx+1]=col[s];roots[xx+1]=y}
+         if(z<width&&u+1<w){bits[xx+1]=col[s];roots[xx+1]=y}
        }
      }else{
        const amt=cut(hit+load*.69),press=min(.75,load*.30+hit*.56);
@@ -320,6 +316,20 @@ function draw(g,left,top,W,H,t,people=[],live=true){
     }
    }
  }
+}
+
+function draw(g,left,top,W,H,t,people=[],live=true){
+ nextFront=0;
+ const x0=floor(left/2)-16,y0=floor(top/2)-3,w=((W+1)>>1)+33,h=((H+1)>>1)+7;
+ if(surface.width!==w||surface.height!==h||!bits){
+   surface.width=w;surface.height=h;roots=new Uint16Array(w*h);data=ctx.createImageData(w,h);bits=new Uint32Array(data.data.buffer);
+   if(wave.length<w+h+span+32)wave=new Float32Array(w+h+span+32)
+ }
+
+ for(let x=0;x<w+h+span+20;x++)wave[x]=1.9*sin((x+x0+y0)*.035-t*2.4)+.86*sin((x+x0+y0)*.074-t*3.26);
+ viewX=x0;viewY=y0;roots.fill(0);
+ tread(people,t,live);
+ growBlades(x0,y0,w,h,t);
  if(live&&loose.length)fly(t,w,h);
  ctx.putImageData(data,0,0);
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.drawImage(surface,x0*2-left,y0*2-top,w*2,h*2);g.restore()

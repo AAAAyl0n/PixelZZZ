@@ -30,7 +30,7 @@ function changeWeapon(k){
  if(k!==weapon)inspectSprint=false;weapon=k;index=0;refresh()
 }
 function toggleSound(){audioEnable(!soundOn)}
-function toggle(){paused=!paused;if(soundOn)audioEnable(true);refresh()}
+function toggle(){paused=!paused;if(paused)AttackStick.reset();if(soundOn)audioEnable(true);refresh()}
 function restart(asAuto=true){clearInputs();manual(true);auto=asAuto;autoTime=index=0;paused=false;hero.held=false;clearHits();if(asAuto)weapon=0;refresh()}
 function advance(delta){if(!mode)return;paused=true;index=mod(Math.floor(index)+delta,frames());refresh()}
 function setMode(v){
@@ -90,7 +90,7 @@ function update(dt){
    }else p=stepPlayer(paused?0:dt);
    mainFrame=p;numbers=numbers.filter(v=>clock-v.t<.7);if(clock>=streak)hits=0;
    field(p);if(!auto)drawStamina(hero);
-   paintLock();
+   paintLock();AttackStick.paint();
    const match=Duel.result;
    const waveLabel=Duel.active()&&match.simulation==='a'?'第 '+match.wave+' / '+match.waveCount+' 波':'';
    const waveTag=$('mobileWave');
@@ -161,7 +161,7 @@ addEventListener('keyup',e=>{
 let mouseId=null,chordAttack=false;
 function releasePointer(){chordAttack=false;hero.held=false;mouseId=null}
 function clearInputs(){
- releaseLock();
+ AttackStick.reset();releaseLock();
  PlayerGuard.clear();
  keys.clear();joy=null;releasePointer();hero.queue=false;hero.evade=null;
  joyEl.firstElementChild.style.transform='';
@@ -179,7 +179,7 @@ game.onpointermove=e=>{
  track(e)
 };
 game.onpointerdown=e=>{
- if(e.button!==0)return;
+ if(e.button!==0||AttackStick.down)return;
  if(mode){toggle();return}
  manual();track(e);
  if(paused)return;
@@ -214,6 +214,4 @@ function stick(e){let r=joyEl.getBoundingClientRect(),x=e.clientX-r.left-r.width
 joyEl.onpointerdown=e=>{cursor=null;manual();joyEl.setPointerCapture(e.pointerId);stick(e)};
 joyEl.onpointermove=e=>{if(joyEl.hasPointerCapture(e.pointerId))stick(e)};
 joyEl.onlostpointercapture=()=>{joy=null;joyEl.firstElementChild.style.transform=''};
-$('pad').onpointerdown=e=>{manual();e.currentTarget.setPointerCapture(e.pointerId);hero.held=true;tryAttack()};
-$('pad').onlostpointercapture=()=>hero.held=false;
 window.arenaReady=Promise.all([Rival.ready]).then(()=>{refresh();update(0);ready=true;loopId=requestAnimationFrame(loop)});

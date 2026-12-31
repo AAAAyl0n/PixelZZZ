@@ -8,7 +8,11 @@
 
 用手机打开[游戏页面](https://aaaayl0n.github.io/PixelZZZ/)，横屏选择比利、狛野真斗或安比，直接开始波次挑战。音效默认开启，点选角色时开始播放。选角页右上角可以静音。
 
-左侧摇杆移动，右侧盾牌格挡、剑攻击、双箭头闪避。轻点准星锁定最近的敌人，再点切换，长按半秒解除。转回竖屏时战斗暂停。手机端波次挑战结束后，结算页显示到达波次、击败敌人数和战斗用时。可以用当前角色重新挑战，或返回角色选择。
+左摇杆移动，右侧轻点剑键攻击，按住连击，拖动剑键可独立控制攻击方向。安比和真斗可以在连招中为下一击换方向，比利可以连续转向射击。按住盾牌格挡，点双箭头闪避。
+
+轻点准星锁定最近的敌人，再点切换，长按半秒解除。镜头会平滑跟随切换。锁定时仍可拖动剑键手动瞄准，摇杆回中后恢复瞄准锁定目标。
+
+转回竖屏时战斗暂停。手机端波次挑战结束后，结算页显示到达波次、击败敌人数和战斗用时。可以用当前角色重新挑战，或返回角色选择。
 
 在 iPhone 上，可以从 Safari 的共享菜单选择「添加到主屏幕」，开启「作为网页 App 打开」并添加。之后从主屏幕图标进入游戏即可隐藏浏览器工具栏。
 
@@ -95,7 +99,8 @@ npm run build
 
 - `npm test` 重新构建游戏，检查内嵌资源和存档键，并对比利运行姿势、枪口与碰撞检查。
 - `npm run test:browser` 使用本机安装的 Google Chrome，在构建完成后离线检查移动、射击、切换角色、战斗模拟、画板与旧存档兼容性。
-
+- `node work/hd/arena/attack-stick-test.cjs` 检查移动与瞄准、连招换向、双枪快划及触控中断。`node work/hd/arena/lock-camera-test.cjs` 检查锁定、切换和解除时的镜头过渡。
+- `BROWSER=webkit node work/hd/arena/mobile-wave-bench.cjs` 用 Playwright WebKit 模拟 844×390、三倍像素密度的横屏设备，输出蓄能爆发、跳砸和重锤期间的草地绘制及游戏更新耗时，单位为毫秒。省略 `BROWSER=webkit` 可用 Chrome 复测。
 - `node work/hd/ether/balance-test.cjs --strategy both --runs 100 --hz 60 --seed 20261230` 在重型循环中对比真斗持续追砍和看见提示后转格挡的结果。省略 `--seed` 使用浏览器随机数，加 `--out results.json` 保存逐场记录。
 - `node work/hd/ether/silver-guard-test.cjs` 检查安比落雷斩间隙切防、格反、取消与八方向衔接。
 - `node work/hd/ether/pressure-test.cjs` 检查重型稳身、架臂顶开、墙边选招、破韧及格挡反击。
