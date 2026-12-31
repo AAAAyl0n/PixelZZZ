@@ -13,6 +13,10 @@ function build() {
     throw Error('Unexpected media or unresolved template slot in standalone game');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, html);
+  // Installation metadata stays beside the standalone game on Pages.
+  for (const file of ['manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png']) {
+    fs.copyFileSync(path.resolve(__dirname, '../assets/app', file), path.join(path.dirname(output), file));
+  }
   console.log('dist/index.html · ' + Buffer.byteLength(html) + ' bytes');
   return html;
 }

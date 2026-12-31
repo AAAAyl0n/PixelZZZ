@@ -147,11 +147,28 @@ async function scenarios(){
      check(until(()=>team.some(u=>u.state==='attack'),160),id+' enemy inactive');
      const snapshot=()=>JSON.stringify([clock,Duel.result.life,team.map(u=>[u.x,u.y,u.time,u.state])]);
      toggle();const old=snapshot();update(.5);check(old===snapshot(),id+' advanced while paused');toggle();
-     team.forEach(kill);tick(75);
-     const [next]=Duel.targets();
-     check(next?.form==='heavy'&&next.hp===60&&next!==v&&Duel.result.wave===2,id+' wave '+mode);
-     if(mode==='a'){kill(next);check(Duel.result.end===1,'no victory')}
-     else check(Duel.result.life===12&&!Duel.ended&&hero.stamina===pace.max,'heavy resources');
+     if(mode==='a'){
+       const roster=['normal,jade','gravity,normal','ram,normal','heavy'];
+       check(Duel.result.waveCount===roster.length,'wave count');
+       for(const [i,expected] of roster.entries()){
+         const current=Duel.targets(),wave=i+1;
+         const forms=current.map(u=>u.jade?'jade':u.kind||u.form);
+         check(forms.join()===expected&&Duel.result.wave===wave,id+' lineup '+wave+' '+forms);
+         check(Duel.pillars.length===(wave===3?5:0)&&$('quarryLineup').hidden,id+' terrain '+wave);
+         if(wave===3)check(Duel.pillars.every(p=>p.hp===6),'damaged pillars on spawn');
+         if(wave===4)check(current[0].hp===60,'heavy resources');
+         current.forEach(kill);
+         if(wave===4){check(Duel.result.end===1,'no victory');break}
+         tick(30);
+         check(!Duel.ended&&!Duel.targets().length&&Duel.result.wave===wave,id+' early transition '+wave);
+         tick(45)
+       }
+     }else{
+       kill(v);tick(75);
+       const [next]=Duel.targets();
+       check(next?.form==='heavy'&&next.hp===60&&next!==v&&Duel.result.wave===2,id+' heavy respawn');
+       check(Duel.result.life===12&&!Duel.ended&&hero.stamina===pace.max,'heavy resources')
+     }
      players.push({id,mode,damage})
    }
  }
@@ -221,8 +238,8 @@ async function bouts(){
    const runs=await page.evaluate(bouts);
    console.table(runs);assert.deepEqual(errors,[]);
    for(const r of runs){
-     assert(r.player>0&&r.wave===2&&r.end===(r.mode==='a'?1:0),r.id+' failed mode '+r.mode);
-     assert.deepEqual(r.hp,r.mode==='a'?[0,0,0]:[0,60])
+     assert(r.player>0&&r.wave===(r.mode==='a'?4:2)&&r.end===(r.mode==='a'?1:0),r.id+' failed mode '+r.mode);
+     assert.deepEqual(r.hp,r.mode==='a'?[0,0,0,0,0,0,0]:[0,60])
    }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

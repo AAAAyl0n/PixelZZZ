@@ -103,6 +103,7 @@ module.exports=function install(html){
  change("按住连击</span><span><kbd>Shift</kbd> 闪步后疾跑，停步结束</span>'+((isSilverHero()||isManato())?", "'+(isBilly()?'<span class=tapHint>点射 / </span>按住连射':'按住连击')+'</span><span><kbd>Shift</kbd> 闪步后疾跑，停步结束</span>'+((isSilverHero()||isManato()||isBilly())?");
  before('const manatoFace=new Image();',"const billyFace=new Image();billyFace.src='data:image/png;base64,"+read('../../../assets/portraits/billy.png','base64')+"';");
  change('const ready=Promise.all([face.decode(),manatoFace.decode()', 'const ready=Promise.all([face.decode(),billyFace.decode().catch(()=>{}),manatoFace.decode()');
+ change('return {ready,paint,foeMeter,show}', 'return {ready,paint,foeMeter,show,portraits:{silver:face,billy:billyFace,manato:manatoFace}}');
  change('const portrait=manato?manatoFace:silver?face:null;', 'const portrait=isBilly()?billyFace:manato?manatoFace:silver?face:null;');
  change('const key=[manato,silver,loaded','const key=[isBilly(),manato,silver,loaded');
  change('if(manato)c.drawImage(manatoFace,','if(isBilly())c.drawImage(billyFace,345,201,149,55,66,7,163,59);\n     else if(manato)c.drawImage(manatoFace,');

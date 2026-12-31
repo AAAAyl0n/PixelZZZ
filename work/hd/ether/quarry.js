@@ -1,11 +1,14 @@
 // Training pillars use the same ground coordinates for movement and attacks.
 const Quarry=(()=>{
  const {depth,delta,dist,point}=EtherMoves;
- const layout=[[168,180],[700,150],[628,561],[306,341],[964,345]];
+ // Offsets from the player's spawn. The same clear charge lane works
+ // when a wave starts on either side of the open field.
+ const layout=[[-367,-161],[165,-191],[93,220],[-229,0],[429,4]];
  let pillars=[],active=false,bursts=[];
- function reset(on){
+ function reset(on,origin,side=1){
    active=on;bursts=[];
-   pillars=on?layout.map(([x,y],id)=>{
+   pillars=on?layout.map(([dx,dy],id)=>{
+     const x=origin.x+side*dx,y=origin.y+dy;
      const {radius,height}=PillarArt.dimensions(id);
      return {x,y,id,radius,height,hp:6,maxHp:6,flash:0,age:0,angle:0,stone:true}
    }):[]
@@ -118,7 +121,8 @@ const Quarry=(()=>{
    if(bursts.length)bursts=bursts.filter(s=>s.t<.36)
  }
  function ground(g){
-   if(!active)return;
+   // Interrupting the gravity variant also creates a burst on open ground.
+   if(!bursts.length)return;
    g.save();
    if(fxOn)for(const s of bursts){
      const k=s.t/.36;

@@ -1,16 +1,68 @@
 #stage #rush svg.evade{display:none}
 #phoneStart{
- width:min(284px,88vw);padding:22px 20px 12px;text-align:center;border:0;
- border-radius:20px;color:#fff;background:#191b21;box-shadow:0 12px 50px #0004
+ width:min(292px,88vw);padding:30px 20px;text-align:center;border:1px solid #ffffff1f;
+ border-radius:22px;color:#fff;background:#191b21;box-shadow:0 12px 50px #0004;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none
 }
-#phoneStart::backdrop{background:#10131dc2}
-#phoneStart>svg{width:46px;fill:none;stroke:#cefa60;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-#phoneTitle{font-size:18px;margin:6px 0 14px}
-#phoneStart button{width:100%;height:42px;border-radius:12px;font-size:15px}
-#enterArena{background:#cefa60;color:#17191c;font-weight:700}
-#skipArena{color:#ccc;font-size:13px}
-#leaveArena{position:fixed;z-index:20;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:38px;height:38px;border-radius:50%;background:#11182799;color:white}
-.playingWide body{overflow:hidden;background:#14161b}
+#phoneStart::backdrop{background:#10131df5;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);touch-action:none}
+#rotatePhone{width:54px;fill:none;stroke:#cefa60;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#phoneTitle{outline:none;font-size:20px;line-height:1.2;margin:8px 0 0}
+#phoneHeading button,#leaveArena{width:40px;height:40px;padding:0;border-radius:50%;color:white;background:#ffffff14;touch-action:none}
+#phoneHeading svg{width:21px;height:21px}
+#phoneSound[aria-pressed=true]{color:#cefa60}
+#phoneSound[aria-pressed=true] .soundOff,#phoneSound[aria-pressed=false] .soundOn,
+#phoneStart:not(.selecting) :is(#phoneSound,#phoneRoster),#phoneStart.selecting #rotatePhone{display:none}
+#phoneStart:not(.selecting) #skipArena{position:absolute;right:8px;top:8px;background:none}
+#homeHint{margin:18px 0 0;font-size:13px;color:#bfc1cb;line-height:1.6}
+#phoneStart.selecting{
+ width:min(82vw,156dvh,720px);max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+ padding:0;background:transparent;border:0;box-shadow:none;overflow:visible
+}
+.selecting #phoneHeading{display:flex;align-items:center;gap:10px;margin-bottom:clamp(8px,3dvh,18px)}
+.selecting #phoneTitle{margin:0 auto 0 0;display:flex;align-items:center;gap:12px;font-size:clamp(21px,6.5dvh,30px);font-weight:900}
+.selecting #phoneTitle::before{content:"";width:7px;height:1em;background:#cefa60;transform:skew(-14deg);margin-left:5px}
+#phoneRoster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
+#phoneRoster button{
+ position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;
+ justify-content:flex-end;gap:2px;height:min(64dvh,34vw,322px);padding:clamp(10px,4dvh,20px);
+ border-radius:clamp(12px,4dvh,20px);background:repeating-linear-gradient(-45deg,#0000 0 7px,#00000009 7px 9px),var(--tint);
+ color:white;box-shadow:inset 0 0 0 1px #fff3;touch-action:none;-webkit-tap-highlight-color:transparent
+}
+#phoneRoster button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 39%,#0b0d15b0 73%,#0b0d15fa)}
+#phoneRoster button:active{transform:scale(.97);outline:3px solid #cefa60}
+#phoneRoster img{position:absolute;z-index:-2;pointer-events:none}
+#phoneRoster [data-choice=silver]{--tint:#e3ebc8}
+#phoneRoster [data-choice=silver] img{width:220%;left:-91%;top:0;
+ /* The source portrait includes a checkerboard. Clip the selection card
+    to the upper silhouette while keeping the shared HUD image intact. */
+ clip-path:polygon(39% 21%,43.5% 18%,43.5% 17.5%,46% 16.7%,48.3% 17.2%,50% 15.6%,52.5% 14.8%,54% 15%,58% 13.2%,58% 12%,57.3% 11%,57.5% 8.5%,59.4% 4.5%,58.8% 4%,61% 1.7%,61.7% 2%,64% .7%,66% .2%,70.6% .7%,71.2% .5%,73.7% 2.6%,77% 6.3%,79.6% 9%,80.6% 11.8%,79.4% 13.1%,77.8% 14.7%,76.4% 14.6%,74.7% 16.4%,72% 16.2%,70.4% 17.2%,72.8% 20.4%,75% 22.3%,75.7% 21.3%,76.6% 21.3%,77.7% 26%,79% 27.4%,78.7% 31%,80.8% 37.7%,84% 44.4%,95% 48%,85% 63%,40% 63%,45% 46%,39% 37%,37% 29%)
+}
+#phoneRoster [data-choice=billy]{--tint:#f6bf72}
+#phoneRoster [data-choice=billy] img{width:183%;left:-47%;top:-12%}
+#phoneRoster [data-choice=manato]{--tint:#b2c5df}
+#phoneRoster [data-choice=manato] img{width:184%;left:-35%;top:0}
+#phoneRoster span{font-size:clamp(18px,5.6dvh,26px);font-weight:850;line-height:1.3}
+#phoneRoster small{font-size:clamp(12px,3.5dvh,16px);color:#cefa60;font-weight:650}
+#leaveArena{position:fixed;z-index:20;top:max(8px,env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));background:#11182799}
+.playingWide,.playingWide body{overflow:hidden;overscroll-behavior:none;touch-action:none}
+@media(pointer:coarse){
+ #stage,#stage *{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+}
+#mobileWave{display:none}
+.playingWide #mobileWave{
+ display:block;position:absolute;top:max(4%,env(safe-area-inset-top));left:50%;transform:translateX(-50%) skew(-10deg);
+ padding:4px 12px;border-radius:6px;background:#08090ee8;color:white;font-weight:800;font-size:clamp(11px,1.6vw,16px);pointer-events:none
+}
+.playingWide #combatHud #foeStatus{right:56px}
+@media(max-width:900px){
+ .playingWide #combatHud #statusStrip{width:40%}
+}
+@media(max-width:620px){
+ .playingWide #combatHud #statusStrip{width:38%}
+ .playingWide #combatHud #foeStatus{width:25%}
+ .playingWide #mobileWave{padding-inline:6px}
+}
+.playingWide body{background:#14161b}
 .playingWide #theatre{position:fixed;inset:0;width:100%;height:100dvh;display:grid;place-items:center;background:#14161b;z-index:10}
 .playingWide #stage{width:100vw;height:100dvh;border-radius:0}
 .playingWide #stage[data-mode="0"] #game{width:100%;height:100%}

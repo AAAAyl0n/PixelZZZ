@@ -1,5 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14161b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ZZZ pixel">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>草间试剑 · 三兵器</title>
 <style>
 #stage[data-mode="0"] #game{cursor:crosshair}
@@ -58,7 +64,7 @@
    </div>
    <div id="etherealTools">
     <button id="freePlay" aria-label="自由试招" title="自由试招"><i data-icon="target"></i><span>自由试招</span></button>
-    <button id="etherealDuel" aria-label="波次挑战（战斗模拟 A）" title="战斗模拟 A · 先迎战两只普通以骸，再挑战一只重型以骸"><i data-icon="layers"></i><span>波次挑战</span></button>
+    <button id="etherealDuel" aria-label="波次挑战（战斗模拟 A）" title="战斗模拟 A · 四波挑战，依次迎战蓄能、引力、石柱冲撞和重型以骸"><i data-icon="layers"></i><span>波次挑战</span></button>
     <button id="etherealDuelB" aria-label="重型循环（战斗模拟 B）" title="战斗模拟 B · 单独迎战重型以骸，击破后自动刷新"><i data-icon="repeat"></i><span>重型循环</span></button>
     <button id="etherealDuelC" aria-label="石柱试炼（战斗模拟 C）" title="战斗模拟 C · 利用石柱和以骸之间的碰撞反击"><i data-icon="quarry"></i><span>石柱试炼</span></button>
    </div>
@@ -90,7 +96,7 @@
 <section id="stage" data-mode="0"><canvas id="game" width="1260" height="530" tabindex="0" aria-label="演武场，方向键移动，Shift 闪步后疾跑，停步结束，J 连击，数字键切换武器"></canvas>
 <meter id="stamina" aria-label="体力" min="0" max="100" value="100" low="20" optimum="100"></meter><button id="rush" aria-label="闪步后疾跑">冲</button>
 <label id="title1" hidden></label><label id="title2" hidden>拆件动画</label><label id="tag" hidden></label><button id="targetLock" aria-label="锁定或切换敌人，长按解除" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1"/></svg></button>
-<div id="targetMark" hidden></div><div id="stick"><b></b></div><button id="pad" aria-label="攻击"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 17 4 21 3 20 7 11 16M5 10l9 9M9.5 14.5 4 20m-1-1 2 2"/></svg></button><button id="brace" aria-label="按住格挡" aria-keyshortcuts="K"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21 6v5q0 6-9 11-9-5-9-11V6Z"/><path d="M12 7v10"/></svg></button></section>
+<div id="mobileWave" hidden></div><div id="targetMark" hidden></div><div id="stick"><b></b></div><button id="pad" aria-label="攻击"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 17 4 21 3 20 7 11 16M5 10l9 9M9.5 14.5 4 20m-1-1 2 2"/></svg></button><button id="brace" aria-label="按住格挡" aria-keyshortcuts="K"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21 6v5q0 6-9 11-9-5-9-11V6Z"/><path d="M12 7v10"/></svg></button></section>
 <div id="transport">
  <div id="weapons"></div>
  <button id="etherealForm"><i data-icon="switch"></i><span></span></button>
@@ -121,10 +127,16 @@
 </main>
 <button id="leaveArena" aria-label="退出全屏" hidden><svg viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></svg></button>
 <dialog id="phoneStart" aria-labelledby="phoneTitle">
- <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="15" width="40" height="23" rx="5"/><path d="M38 24v5M12 10q10-10 24 0m0-6v6h-6"/></svg>
- <h2 id="phoneTitle">请横屏游玩</h2>
- <button id="enterArena">进入全屏</button>
- <button id="skipArena">暂不进入</button>
+ <svg id="rotatePhone" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="15" width="40" height="23" rx="5"/><path d="M38 24v5M12 10q10-10 24 0m0-6v6h-6"/></svg>
+ <div id="phoneHeading">
+  <h2 id="phoneTitle" tabindex="-1" autofocus>横屏开始游戏</h2>
+  <button id="phoneSound" aria-label="声音" aria-pressed="true">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="soundOn" d="M16 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/><path class="soundOff" d="m16 10 5 5m0-5-5 5"/></svg>
+  </button>
+  <button id="skipArena" aria-label="返回演武场"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+ </div>
+ <div id="phoneRoster"></div>
+ <p id="homeHint" hidden>想隐藏地址栏？在 Safari 点「共享」<br>选择「添加到主屏幕」，从图标启动。</p>
 </dialog>
 <script>
 'use strict';

@@ -193,9 +193,13 @@ async function trials(){
  check(v.resolve.last.kind==='death'&&!v.resolve.broken&&!v.spec&&!v.resolve.stun,'death priority');
  run(1.1);check(!Duel.impacts.length&&Duel.targets()[0].resolve.poise===146&&!hero.resolve.stop,'heavy respawn');
  v=force('slam',0,76);restart(false);
- for(const q of Duel.targets())for(let i=0;i<4;i++)Duel.struck(2,true,q.slot,4);
- step(1.1);
- check(Duel.result.wave===2&&Duel.result.life===12&&Duel.targets().length===1&&!hero.resolve.last&&Duel.targets()[0].resolve.poise===146,'A to heavy');
+ for(let wave=2;wave<=4;wave++){
+   for(const q of Duel.targets())for(let i=0;i<4;i++)Duel.struck(2,true,q.slot,4);
+   step(1.1);
+   const targets=Duel.targets();
+   check(Duel.result.wave===wave&&life()===12&&!hero.resolve.last,'player recovery on wave '+wave);
+   check(targets.length===(wave===4?1:2)&&targets.every(u=>u.resolve.poise===(wave===4?146:76)),'enemy poise on wave '+wave)
+ }
  return {compare,combos,rates,directions,blocked,breaks,bullets,guards,replies}
 }
 (async()=>{

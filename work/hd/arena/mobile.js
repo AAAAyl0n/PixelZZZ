@@ -1,13 +1,33 @@
 ;(()=>{
+ if(location.protocol==='https:'||location.protocol==='http:'){
+   const manifest=document.createElement('link');
+   manifest.rel='manifest';manifest.href='./manifest.webmanifest';
+   document.head.append(manifest)
+ }
  const phone=matchMedia('(pointer:coarse) and (max-width:600px), (pointer:coarse) and (max-height:600px)');
  if(!phone.matches)return;
  const portrait=matchMedia('(orientation:portrait)'),prompt=$('phoneStart'),leave=$('leaveArena');
- const root=document.documentElement;
+ const root=document.documentElement,roster=$('phoneRoster'),soundButton=$('phoneSound');
+ const standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+ const iPhone=/iPhone|iPod/.test(navigator.userAgent);
+ let choosing=!['#paint','#motion','#records'].includes(location.hash);
+ const playing=()=>root.classList.contains('playingWide');
+ function enter(){
+   prompt.close();
+   root.classList.add('playingWide');
+   leave.hidden=false;
+   if(!standalone&&!document.fullscreenElement)root.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})
+ }
  function layout(){
-   $('phoneTitle').textContent=portrait.matches?'请横屏进入全屏模式':'横屏已就绪';
-   $('enterArena').hidden=portrait.matches;
-   if(!portrait.matches&&root.classList.contains('playingWide'))prompt.close();
-   if(portrait.matches&&root.classList.contains('playingWide')&&!prompt.open)prompt.showModal();
+   if(portrait.matches){
+     clearInputs();
+     $('phoneTitle').textContent=playing()?'横屏继续游戏':'横屏开始游戏';
+     if(playing()&&!prompt.open)prompt.showModal()
+   }else if(prompt.open&&!choosing){
+     enter();return
+   }else $('phoneTitle').textContent='选择角色';
+   prompt.classList.toggle('selecting',!portrait.matches);
+   $('homeHint').hidden=!iPhone||standalone||!portrait.matches||playing()
  }
  function reset(){
    root.classList.remove('playingWide');
@@ -19,25 +39,45 @@
    reset();
    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
  };
- $('skipArena').onclick=leave.onclick;
- prompt.oncancel=e=>{e.preventDefault();leave.click()};
+ $('skipArena').onclick=()=>{choosing=false;leave.click()};
+ prompt.oncancel=e=>{e.preventDefault();$('skipArena').click()};
  const normalFull=$('full').onclick;
  $('full').onclick=()=>{
    if(mode||document.fullscreenElement)return normalFull();
    if(portrait.matches)prompt.showModal();
-   else $('enterArena').click()
+   else enter()
  };
- $('enterArena').onclick=()=>{
-   prompt.close();
-   root.classList.add('playingWide');
-   leave.hidden=false;
-   // Keep the viewport layout when the browser lacks element fullscreen.
-   root.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})
- };
- document.addEventListener('fullscreenchange',()=>{
-   if(!document.fullscreenElement&&root.classList.contains('playingWide'))reset()
+ soundButton.onclick=()=>soundButton.setAttribute('aria-pressed',String(soundButton.getAttribute('aria-pressed')!=='true'));
+ window.arenaReady.then(()=>{
+   for(const member of $('members').querySelectorAll('[data-hero]')){
+     const id=member.dataset.hero,card=document.createElement('button');
+     card.dataset.choice=id;
+     const image=CombatHUD.portraits[id].cloneNode();
+     image.alt='';image.draggable=false;
+     card.append(image,member.querySelector('span').cloneNode(true),member.querySelector('small').cloneNode(true));
+     card.onclick=()=>{
+       if(portrait.matches||!choosing)return;
+       choosing=false;
+       Wardrobe.select(id);
+       Duel.startChallenge();
+       // Unlock audio and fullscreen together in the character tap.
+       audioEnable(soundButton.getAttribute('aria-pressed')==='true');
+       enter()
+     };
+     roster.append(card)
+   }
  });
+ document.addEventListener('fullscreenchange',()=>{
+   if(!document.fullscreenElement&&playing())reset()
+ });
+ // Safari may also dispatch non-standard gesture events for two fingers.
+ // Leave zoom available outside the game and preserve pointer capture.
+ function blockZoom(e){
+   if(e.cancelable&&(playing()||prompt.open||stage.contains(e.target)))e.preventDefault()
+ }
+ for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,blockZoom,{passive:false});
+ stage.addEventListener('touchmove',e=>{if(e.touches.length>1)blockZoom(e)},{passive:false});
  portrait.addEventListener('change',layout);
  layout();
- prompt.showModal()
+ if(choosing)prompt.showModal()
 })();

@@ -105,7 +105,7 @@ const CombatHUD=(()=>{
    }
    c.restore()
  }
- function foeMeter({wave,units}){
+ function foeMeter({units}){
    // Assign names before removing defeated units so the second foe keeps its number.
    const rows=units.map((v,i)=>{
      const {hp,maxHp,state,time,spec,deadTime,resolve,jade,kind}=v;
@@ -113,7 +113,7 @@ const CombatHUD=(()=>{
      return {label:v.form==='heavy'?'重型以骸':kind==='ram'?'普通以骸变体-2':kind==='gravity'?'普通以骸变体-3':jade?'普通以骸变体-1':'普通以骸 '+(i+1),hp,maxHp,kind,
        count:jade?.charge,limit:jade?.limit,ready,
        pulse:jade?Math.round(8*cap(jade.flash/.16)):0,
-       warn:state==='attack'&&(wave===2||time<spec.start),
+       warn:state==='attack'&&(v.form==='heavy'||time<spec.start),
        badge:broken?'失衡':resolve.stun&&resolve.last?.move==='撞击障碍'?'眩晕':v.reflected&&state==='attack'?'反弹':jade?.recover?'击破':ready?'临界':resolve.guard?'格挡':hp&&Duel.resistance(v).armor?'霸体':'',
        stagger:broken?1:cap(1-resolve.poise/resolve.max),
        opacity:hp>0?1:cap((.65-deadTime)/.22)}

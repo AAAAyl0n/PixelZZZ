@@ -91,8 +91,14 @@ function update(dt){
    mainFrame=p;numbers=numbers.filter(v=>clock-v.t<.7);if(clock>=streak)hits=0;
    field(p);if(!auto)drawStamina(hero);
    paintLock();
+   const match=Duel.result;
+   const waveLabel=Duel.active()&&match.simulation==='a'?'第 '+match.wave+' / '+match.waveCount+' 波':'';
+   const waveTag=$('mobileWave');
+   if(waveTag.textContent!==waveLabel){
+     waveTag.hidden=!waveLabel;waveTag.textContent=waveLabel
+   }
    const status=paused?'已暂停':hero.act==='dash'?'闪步':hero.sprinting?'疾跑':
-     Duel.active()&&Duel.result.simulation==='a'?'第 '+Duel.result.wave+' / 2 波':'';
+     waveLabel;
    const message=hits?status+(status?' · ':'')+hits+' 连击':status;
    if($('state').textContent!==message)$('state').textContent=message;
  }else{
@@ -106,7 +112,8 @@ function update(dt){
 }
 function loop(ms){
  let dt=prevTime?Math.min((ms-prevTime)/1000,.05):0;prevTime=ms;
- update(dt*speed);loopId=requestAnimationFrame(loop)
+ if(!window.pixelPainting&&!$('phoneStart').open)update(dt*speed);
+ loopId=requestAnimationFrame(loop)
 }
 document.querySelectorAll('#views button[data-mode]').forEach((b,i)=>b.onclick=()=>setMode(i));
 $('scrub').oninput=e=>{index=Number(e.currentTarget.value);paused=true;refresh()};

@@ -1,4 +1,4 @@
-// Both simulations share the same combat loop. Members share art, but
+// All simulations share the same combat loop. Members share art, but
 // each one owns its attack, stagger, health, motion and death timelines.
 const Duel=(()=>{
  const home=foe.slice(),max=12;
@@ -12,6 +12,12 @@ const Duel=(()=>{
  const active=()=>!!simulation&&!mode&&!auto;
  const repeatHeavy=()=>simulation==='b';
  const yard=()=>simulation==='c';
+ const waves=[
+   {members:['normal','jade']},
+   {members:['gravity','normal'],title:'引力型 + 普通'},
+   {members:['ram','normal'],title:'冲刺型 + 普通',pillars:true},
+   {members:['heavy'],title:'重型以骸'}
+ ];
  const pairs={
    duo:['ram','gravity','冲撞 + 引力'],ram:['ram','jade','冲撞 + 蓄能'],
    gravity:['gravity','jade','引力 + 蓄能'],heavy:['ram','heavy','冲撞 + 重型']
@@ -37,42 +43,56 @@ const Duel=(()=>{
    pending=[];collecting=false;shake=prior=null;hero.resolve=EtherImpact.init('player');
    PlayerGuard.clear();
    wave=n;nextWave=-1;slams=[];pulses=[];evadeMark=null;overlap.clear();team=EtherTactics.group(hero);
-   const side=vx(hero.d)<-.1?-1:1;
-   const delay=EtherMoves.profiles[n===1?'normal':'heavy'].entry;
-   Rival.setForm(n===1?'normal':'heavy');
+   const round=simulation==='a'?waves[n-1]:null;
+   const members=round?.members??(yard()?pairs[pair].slice(0,2):['heavy']);
    if(yard()){
      Object.assign(hero,{x:535,y:341,d:0,head:0,bearing:0,aim:0});
-     team.prev={x:hero.x,y:hero.y};
-     units=pairs[pair].slice(0,2).map((kind,i)=>{
-       const v=make(i,i?385:809,i?462:341,i?.75:.32,kind==='heavy'?'heavy':'normal');
-       if(kind==='jade')v.jade=EtherPulse.init();
-       else if(kind!=='heavy')v.kind=kind;
-       return v
-     })
-   }else if(n===1){
-     const y=hero.y;
-     units=[make(0,hero.x+108*side,y-26,delay),make(1,hero.x+205*side,y+54,delay)];
-     units[1].jade=EtherPulse.init();
+     team.prev={x:hero.x,y:hero.y}
+   }
+   const side=vx(hero.d)<-.1?-1:1;
+   Quarry.reset(yard()||!!round?.pillars,hero,side);
+   Rival.setForm(members[0]==='heavy'?'heavy':'normal');
+   const delay=EtherMoves.profiles[Rival.form].entry;
+   if(Quarry.active){
+     units=members.map((kind,i)=>make(i,hero.x+side*(i?-150:274),hero.y+(i?121:0),
+       i?.75:.32,kind==='heavy'?'heavy':'normal'))
+   }else if(members.length===2){
+     units=[make(0,hero.x+108*side,hero.y-26,delay),make(1,hero.x+205*side,hero.y+54,delay)]
    }else{
      units=[make(0,hero.x+188*side,hero.y-6,delay)];
      hitAt=-12;hits=0;streak=0
    }
    for(const v of units){
+     const kind=members[v.slot];
+     if(kind==='jade')v.jade=EtherPulse.init();
+     else if(kind==='gravity'||kind==='ram')v.kind=kind;
      v.facing=dir(hero.x-v.x,(hero.y-v.y)/depth);EtherTactics.init(v,team)
    }
    sync()
  }
  function reset(){
-   overlap.clear();EtherRanges.clear();Quarry.reset(active()&&yard());
+   overlap.clear();EtherRanges.clear();
    if(lab)lab.isolated=false;
    life=max;wave=0;units=[];slams=[];pulses=[];framing=elapsed=end=0;hurt=-1;nextWave=-1;
    pending=[];collecting=false;shake=evadeMark=prior=team=null;hero.resolve=null;
-   if(active())spawn(repeatHeavy()?2:1);else sync()
+   if(active())spawn(repeatHeavy()?2:1);
+   else{Quarry.reset(false);sync()}
  }
  function off(){
    if(simulation)Rival.setForm(training);
    simulation=null;reset()
  }
+ function selectSimulation(id){
+   if(!id)off();
+   else{
+     if(!simulation)training=Rival.form;
+     simulation=id
+   }
+   if(mode)setMode(0);
+   else restart(false);
+   game.focus({preventScroll:true})
+ }
+ function startChallenge(){selectSimulation('a')}
  function control(){
    const choose=$('etherealForm');
    function syncForm(){
@@ -92,14 +112,7 @@ const Duel=(()=>{
    for(const [id,button] of [[null,$('freePlay')],['a',$('etherealDuel')],['b',$('etherealDuelB')],['c',$('etherealDuelC')]]){
      const selected=!auto&&simulation===id;
      button.setAttribute('aria-pressed',String(selected));
-     button.onclick=()=>{
-       if(!id||selected)off();
-       else{
-         if(!simulation)training=Rival.form;
-         simulation=id
-       }
-       restart(false);game.focus({preventScroll:true})
-     }
+     button.onclick=()=>selectSimulation(selected?null:id)
    }
  }
  function finish(result){
@@ -249,7 +262,7 @@ const Duel=(()=>{
    if(!units.some(v=>v.hp)&&nextWave<0){
      if(yard())finish(1);
      else if(repeatHeavy())nextWave=1;
-     else if(wave===1)nextWave=1.05;
+     else if(wave<waves.length)nextWave=1.05;
      else finish(1)
    }
  }
@@ -449,7 +462,7 @@ const Duel=(()=>{
    v.variant='plain';v.act='idle';v.lift=0;v.origin=null
  }
  function start(v,s,variant){
-   v.reflected=false;v.stones=yard()?new Set():null;
+   v.reflected=false;v.stones=Quarry.active?new Set():null;
    v.linkChecked=false;v.sweepResult=null;v.spec=s;v.move=s.id;v.act=v.state='attack';v.phase=v.time=v.travel=0;
    v.hit=v.evaded=v.missed=v.stopped=false;v.locked=s.lock===0;v.plan=v.patience=v.since=0;v.cd[s.id]=s.cd;
    // Aim only inside the existing facing cone. A circling player can get
@@ -630,7 +643,7 @@ const Duel=(()=>{
      hurtPlayer(v,angle,s,v)
    }
    v.phase=EtherMoves.phase(s,v.time);
-   if(yard()&&!s.ground&&!special)Quarry.iron(v,prev,dt,oldRoot);
+   if(Quarry.active&&!s.ground&&!special)Quarry.iron(v,prev,dt,oldRoot);
    if(prev<s.end&&v.time>=s.end){
      v.state='recover';team.quiet=Math.max(team.quiet,EtherMoves.gap-(v.time-s.end))
    }
@@ -719,7 +732,7 @@ const Duel=(()=>{
  function simulate(dt){
    if(dt<=0)return;
    settle(dt);
-   if(yard())Quarry.tick(dt,attract);
+   if(Quarry.active||Quarry.bursts.length)Quarry.tick(dt,attract);
    if(!active())return;
    const oldPlayer=prior||{x:hero.x,y:hero.y};
    const winding=units.some(v=>v.spec?.ground&&v.time<v.spec.end+(v.form==='heavy'?.38:.08))
@@ -748,7 +761,7 @@ const Duel=(()=>{
          hero.stamina=hero.afterCost=pace.max;
          hero.tired=hero.cooldown=0
        }
-       spawn(2)
+       spawn(repeatHeavy()?2:wave+1)
      }
      return
    }
@@ -791,7 +804,6 @@ const Duel=(()=>{
  }
  function hud(){
    if(!active())return;
-   const scale=viewScale*(meterWidth<580?1.68:meterWidth<790?1.26:1);
    g.save();g.textBaseline='middle';
    const box=(x,y,w,h,r,c)=>{
      if(w<=0)return;
@@ -799,9 +811,12 @@ const Duel=(()=>{
    };
    CombatHUD.foeMeter(Duel.result);
    if(end||nextWave>0){
-     g.translate(game.width*.5,82*scale);g.scale(scale,scale);
-     const message=end>0?'战斗胜利':end<0?'重新迎战':repeatHeavy()?'击破 · 即将刷新':'下一波 · 重型以骸';
-     box(-72,-17,144,34,12,'#101017ef');g.fillStyle='#fff';g.textAlign='center';g.font='600 14px Microsoft YaHei, sans-serif';
+     // Leave room for the fixed wave counter on short landscape screens.
+     const mobile=document.documentElement.classList.contains('playingWide');
+     const scale=mobile?game.width/meterWidth*.94:viewScale*(meterWidth<580?1.68:meterWidth<790?1.26:1);
+     g.translate(game.width*.5,mobile?Math.max(66*scale,game.height*.21):82*scale);g.scale(scale,scale);
+     const message=end>0?'战斗胜利':end<0?'重新迎战':repeatHeavy()?'击破 · 即将刷新':'下一波 · '+waves[wave].title;
+     box(-90,-17,180,34,12,'#101017ef');g.fillStyle='#fff';g.textAlign='center';g.font='600 14px Microsoft YaHei, sans-serif';
      g.fillText(message,0,0)
    }
    g.restore()
@@ -868,7 +883,7 @@ const Duel=(()=>{
  }
  function ground(front){
    if(!active())return;
-   if(!front&&yard())Quarry.ground(g);
+   if(!front)Quarry.ground(g);
    if(!front&&!end){
      EtherRanges.draw(units,slams,pulses);
      if(fxOn)for(const v of units){
@@ -884,7 +899,7 @@ const Duel=(()=>{
  }
  function hazards(actors){
    if(!active())return;
-   if(yard())Quarry.actors(actors,units);
+   if(Quarry.active)Quarry.actors(actors,units);
    // Dirt in front of the crater is still behind a nearer fighter.
    if(fxOn)for(const s of slams)if(s.age<.82)actors.push({x:s.x,y:s.y+2,
      draw:()=>GroundSlam.draw(g,s.x,s.y,s.age,s.big,true,Turf.light(s.x,s.y))});
@@ -967,7 +982,7 @@ const Duel=(()=>{
    const match=params.get('duel');
    if(match==='a'||match==='b'||match==='c')$(match==='a'?'etherealDuel':match==='b'?'etherealDuelB':'etherealDuelC').click()
  }
- return {active,control,off,reset,struck,tick,targets,sprites,hud,reaction,camera,zoom,ground,hazards,turfMask,
+ return {active,control,startChallenge,off,reset,struck,tick,targets,sprites,hud,reaction,camera,zoom,ground,hazards,turfMask,
    boot,beforeStep,passBody,forecast,projectedStep,get debug(){return lab},
    resistance,buffer,slice,allowed,
    get stunned(){return active()&&hero.resolve.stun>0&&!end},
@@ -982,7 +997,7 @@ const Duel=(()=>{
    get result(){
      const v=primary();
      return {enabled:!!simulation,simulation,life,playerResolve:hero.resolve,hp:v?.hp??(heavy()?60:30),maxLife:max,maxHp:v?.maxHp??(heavy()?60:30),
-       hurtAge:clock-hurt,act:v?.act||'idle',phase:v?.phase||0,end,wave,units,lead:team?.lead??-1}
+       hurtAge:clock-hurt,act:v?.act||'idle',phase:v?.phase||0,end,wave,waveCount:simulation==='a'?waves.length:null,units,lead:team?.lead??-1}
    }
  }
 })();

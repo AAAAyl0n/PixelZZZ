@@ -20,7 +20,6 @@ module.exports=function install(html){
   const oldIcon=html.slice(html.indexOf('   icon.width=icon.height=32;\n   if(manato){'),html.indexOf('   for(const [j,canvas] of [...document.querySelectorAll(\'#weapons canvas\')'));
   if(!oldIcon.includes('Hero.draw(face,16'))throw Error('Missing portrait rendering block');
   hook(oldIcon,'   drawHeadIcon(icon,isManato()?Parts.m_front:Parts.front);\n');
-  hook(' update(dt*speed);loopId=', ' if(!window.pixelPainting)update(dt*speed);loopId=');
   hook('if(col){pix[j*W+i]=col;', 'if(col){if(opts.pickPart?.index===j*W+i)opts.pickPart.id=id;pix[j*W+i]=col;');
   // Zero is transparent in the rig. A bit outside RGB represents opaque black.
   hook('let r=v>>16,g=v>>8&255,b=v&255;', 'let r=(v>>16)&255,g=v>>8&255,b=v&255;');

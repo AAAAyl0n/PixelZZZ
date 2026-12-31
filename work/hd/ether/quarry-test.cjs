@@ -143,6 +143,10 @@ async function trials(){
    const post=Duel.pillars[3];
    check(Math.abs(hero.x-post.x-post.radius-19)<.01,'pillar blocked walk',hz,hero.x,post.radius)
  }
+ // Exercise the same attack decisions across test runs, including those
+ // where the heavy fighter yields its lane to the charging partner.
+ let seed=4384;
+ Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
  for(const name of ['duo','gravity','ram','heavy']){
    const moves=new Set();
    for(let i=0;i<6;i++){
@@ -163,6 +167,26 @@ async function trials(){
  for(const button of ['etherealDuel','etherealDuelB']){
    $(button).click();run(.1);
    check(!Duel.pillars.length&&!Quarry.bursts.length&&!Quarry.active,'terrain leaked')
+ }
+ // The selected trial pair must not override challenge spawns.
+ pair('heavy');
+ $('etherealDuel').click();
+ for(const exit of ['restart','trial']){
+   for(let wave=1;wave<3;wave++){
+     check(Duel.result.wave===wave&&!Quarry.active,'unexpected terrain',wave);
+     for(const u of Duel.targets())for(let n=0;u.hp&&n<10;n++)Duel.struck(2,true,u.slot);
+     run(1.1)
+   }
+   check(Duel.result.wave===3&&Duel.targets()[0].kind==='ram'&&Duel.targets()[1].form==='normal','wrong challenge pair');
+   check(Quarry.active&&Duel.pillars.length===5&&Duel.pillars.every(p=>p.hp===6),'challenge pillars');
+   Quarry.damage(Duel.pillars[0],6,0);
+   if(exit==='restart'){
+     restart(false);
+     check(Duel.result.wave===1&&!Quarry.active&&!Duel.pillars.length,'challenge reset')
+   }else{
+     $('etherealDuelC').click();
+     check(Duel.targets()[1].form==='heavy'&&!$('quarryLineup').hidden&&Duel.pillars[0].hp===6,'trial recovery')
+   }
  }
  return report
 }
