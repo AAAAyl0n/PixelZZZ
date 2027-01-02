@@ -25,6 +25,7 @@ const Quarry=(()=>{
    const second={x:origin.x-150*side,y:origin.y+121};
    for(const p of pillars){
      const fits=q=>{
+       if(Rooftop.enabled&&(!RoofPath.canPlant(q,p.radius)||dist(origin,q)<140))return false;
        const front=(q.x-origin.x)*side;
        if((front>-90&&front<355&&Math.abs(q.y-origin.y)<72)||dist(q,second)<84)return false;
        // Allow a heavy to pass between stones.
@@ -33,7 +34,8 @@ const Quarry=(()=>{
      };
      if(fits(p))continue;
      const start=Math.atan2((p.y-origin.y)/depth,p.x-origin.x);
-     search:for(let r=48;r<=480;r+=48)for(let i=0;i<16;i++){
+     const range=Rooftop.enabled?1920:480;
+     search:for(let r=48;r<=range;r+=48)for(let i=0;i<16;i++){
        const q=point(p,start+i*Math.PI/8,r);
        if(fits(q)){Object.assign(p,q);break search}
      }
@@ -46,6 +48,17 @@ const Quarry=(()=>{
    fitPillars(spawn,spawn.side,fixed);
    spawn.fitted=true
  }
+ // Keep the stairs free even if the next wave starts on the upper level.
+ // Reuse the living pillars and their damage when changing scenes.
+ function fitRoof(origin,side=spawn?.side||1){
+   if(!pillars.length)return;
+   // A previous, unbounded scene may have started very far away.
+   for(const p of pillars)if(dist(origin,p)>760){
+     const [dx,dy]=layout[p.id];p.x=origin.x+side*dx;p.y=origin.y+dy
+   }
+   fitPillars(origin,side,[]);
+   if(spawn)spawn.fitted=false
+ }
  function reset(on,origin,side=1,emerge=false){
    active=on;bursts=[];nearby=combined=null;
    pillars=on?layout.map(([dx,dy,order],id)=>{
@@ -57,7 +70,8 @@ const Quarry=(()=>{
      return {x,y,id,radius,height:rise?0:height,rise,hp:6,maxHp:6,flash:0,age:0,angle:0,stone:true}
    }):[];
    spawn=on?{x:origin.x,y:origin.y,side,fitted:false}:null;
-   fitStream()
+   if(Rooftop.enabled)fitRoof(origin,side);
+   else fitStream()
  }
  function damage(p,n,angle){
    if(!p.hp||p.scenery)return;
@@ -76,6 +90,10 @@ const Quarry=(()=>{
  function trace(v,angle,length,size=bodyRadius(v),objects=solids()){
    const c=Math.cos(angle),b=Math.sin(angle);
    let stop=Infinity,stone=null;
+   if(Rooftop.enabled){
+     const edge=RoofPath.reach(v,c,b,length,size);
+     if(edge<length)stop=edge
+   }
    for(const p of objects)if(p.hp&&(v.lift||0)<p.height){
      const t=entry(v,p,c,b,size+p.radius);
      if(t<stop){stop=t;stone=p}
@@ -84,8 +102,9 @@ const Quarry=(()=>{
  }
  function constrain(v){
    const objects=solids();
-   if(!objects.length)return;
    const radius=bodyRadius(v);
+   if(Rooftop.enabled)RoofPath.constrain(v,radius);
+   if(!objects.length)return;
    // A cluster of rocks can have several touching discs. Resolve neighbours
    // again after a push, with a small bound on work in tight corners.
    for(let pass=0;pass<3;pass++){
@@ -98,11 +117,13 @@ const Quarry=(()=>{
        }
      }
      if(!moved)break
+     if(Rooftop.enabled)RoofPath.constrain(v,radius)
    }
  }
  // Test the entire segment before applying a dodge. Actors are intentionally
  // absent from this sweep, so the dash still passes through opponents.
  function dash(a,from){
+   if(Rooftop.enabled)RoofPath.constrain(a,bodyRadius(a),from);
    const objects=solids();
    if(!objects.length)return;
    const {x,y}=delta(from,a),len=Math.hypot(x,y);
@@ -111,6 +132,7 @@ const Quarry=(()=>{
    if(path.stone)Object.assign(a,point(from,angle,path.length))
  }
  function obstructed(a,p,objects=solids(),size=0){
+   if(Rooftop.enabled&&RoofPath.blocked(a,p,size))return true;
    if(!objects.length)return false;
    const d=delta(a,p),r=Math.hypot(d.x,d.y);
    return r>0&&objects.some(q=>q.hp&&q.height&&q!==p&&entry(a,q,d.x/r,d.y/r,q.radius+size)<r)
@@ -219,5 +241,5 @@ const Quarry=(()=>{
  }
  return {get pillars(){return pillars},get active(){return active},get bursts(){return bursts},
    get solids(){return solids()},
-   bodyRadius,fitStream,reset,damage,entry,trace,constrain,obstructed,dash,steer,slash,smash,iron,tick,collapse,ground,actors}
+   bodyRadius,fitStream,fitRoof,reset,damage,entry,trace,constrain,obstructed,dash,steer,slash,smash,iron,tick,collapse,ground,actors}
 })();

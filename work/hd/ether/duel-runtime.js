@@ -42,6 +42,22 @@ const Duel=(()=>{
    const anchor=first&&!first.hp?hero:first;
    foe[0]=anchor?.x??home[0];foe[1]=anchor?.y??home[1]
  }
+ function fitRoof(){
+   RoofPath.reset();
+   // The meadow and stream extend indefinitely. Bring a distant party
+   // back together without restarting the encounter or healing anyone.
+   if(!RoofPath.inside(hero,Quarry.bodyRadius(hero)))Object.assign(hero,{x:605,y:341});
+   Quarry.fitRoof(hero);Quarry.constrain(hero);
+   if(team)team.prev={x:hero.x,y:hero.y};
+   for(const b of burgers)RoofPath.constrain(b,19);
+   const party=[];
+   for(const v of units)if(v.hp){
+     if(!RoofPath.inside(v,Quarry.bodyRadius(v))||dist(v,hero)<55)
+       RoofPath.place(v,hero,party);
+     Quarry.constrain(v);party.push(v)
+   }
+   sync()
+ }
  // A replacement only owns its squad. Keep the hero, pending contacts,
  // loose grass, shock waves and damaged scenery on their original clocks.
  function spawn(n,arriving=false){
@@ -78,6 +94,7 @@ const Duel=(()=>{
      units=[make(0,hero.x+188*side,hero.y-6,delay)]
    }
    for(const v of units){
+     if(Rooftop.enabled)RoofPath.place(v,hero,units.slice(0,v.slot));
      const kind=members[v.slot];
      if(kind==='jade')v.jade=EtherPulse.init();
      else if(kind==='gravity'||kind==='ram')v.kind=kind;
@@ -216,7 +233,9 @@ const Duel=(()=>{
      v.hp=Math.max(0,v.hp-h.damage);v.dir=h.angle*4/Math.PI;v.weapon=e.weap;v.cold=e.cold;v.lastHit=clock;
      if(dead&&repeatHeavy()){
        heavyKills++;
-       burgers.push({x:v.x,y:v.y+9,age:0,amount:4+Math.floor(Math.random()*7)})
+       const b={x:v.x,y:v.y+9,age:0,amount:4+Math.floor(Math.random()*7)};
+       if(Rooftop.enabled)RoofPath.constrain(b,19);
+       burgers.push(b)
      }
      hitAt=clock;hitDir=v.dir;lastWeapon=e.weap;lastColdHit=e.cold;
      if(h.damage){
@@ -358,7 +377,7 @@ const Duel=(()=>{
    for(const u of units)if(u!==v&&u.hp&&!u.lift&&!overlap.has(u.slot))
      limit(u,player?(u.form==='heavy'?66:55):81);
    if(!player&&hero.act!=='dash'&&!overlap.has(v.slot))limit(hero,v.form==='heavy'?66:55);
-   if(Quarry.solids.length&&want>0)stride=Quarry.trace(v,Math.atan2(p.y,p.x),stride,player?19:v.form==='heavy'?35:26).length;
+   if((Rooftop.enabled||Quarry.solids.length)&&want>0)stride=Quarry.trace(v,Math.atan2(p.y,p.x),stride,player?19:v.form==='heavy'?35:26).length;
    return Math.min(stride,EtherTactics.edge(v,p.x,p.y,team.bounds))
  }
  function clocks(v,dt){
@@ -529,7 +548,7 @@ const Duel=(()=>{
        step=Math.min(step,Math.max(0,along-Math.sqrt(radius*radius-across*across)))
    }
    if(!prior?.dash&&hero.act!=='dash')stopAt(hero,s.ground?Rival.hammer.reach(v.form==='heavy'):v.form==='heavy'?66:55);
-   if(Quarry.solids.length)step=Quarry.trace(v,v.angle,step,v.form==='heavy'?35:26).length;
+   if(Rooftop.enabled||Quarry.solids.length)step=Quarry.trace(v,v.angle,step,v.form==='heavy'?35:26).length;
    for(const mate of units)if(mate!==v&&mate.hp)stopAt(mate,81);
    return Math.min(step,EtherTactics.edge(v,c,b,team.bounds))
  }
@@ -611,7 +630,7 @@ const Duel=(()=>{
      if(q===center||(!player&&(!q.hp||q.lift||q.slot===center.owner))||
         (player&&(q.act==='dash'||prior?.dash))||q.resolve.stop&&!burst)continue;
      const d=dist(q,center);
-     if(d>radius||d<1)continue;
+     if(d>radius||d<1||Rooftop.enabled&&RoofPath.blocked(q,center))continue;
      const delta=EtherMoves.delta(q,center),dir={x:delta.x/d,y:delta.y/d};
      const mass=player?(q.guard.active?.46:.78):q.form==='heavy'?.60:1;
      const step=allowed(q,dir,Math.min(Math.max(0,d-(player?55:81)),travel*mass));
@@ -631,7 +650,7 @@ const Duel=(()=>{
      slam.owner=v.slot;slam.record=v.record;slam.radius=s.radius;
      slams.push(slam);sound('landing',v.x,.88);
      Quarry.smash(v,s.radius,6);
-     if(dist(hero,v)<=s.radius){
+     if(dist(hero,v)<=s.radius&&(!Rooftop.enabled||!RoofPath.blocked(hero,v))){
        const d=EtherMoves.delta(v,hero);
        hurtPlayer(v,Math.atan2(d.y,d.x),s,v)
      }
@@ -721,7 +740,7 @@ const Duel=(()=>{
        if(overlap.has(v.slot))exit=Math.max(exit,far);
        else if(far>0&&x*c+y*b-Math.sqrt(limit*limit-side*side)<dt*225)exit=Infinity
      }
-     if(Quarry.solids.length&&Quarry.trace(hero,d*Math.PI/4,exit).stone)continue;
+     if((Rooftop.enabled||Quarry.solids.length)&&Quarry.trace(hero,d*Math.PI/4,exit).blocked)continue;
      const cost=exit+12*(1-vx(i));
      if(cost<best){best=cost;direction=d;room=exit}
    }
@@ -910,7 +929,10 @@ const Duel=(()=>{
  function zoom(base){
    // A sprite cell occupies 3.4 world units for both fighters. Quantize
    // the entire camera so weapons, feet and attack guides stay together.
-   const cell=3.4,normal=Math.max(1,Math.round(base*viewScale*cell));
+   // At the widest setting keep the roof exits in frame. The two
+   // inspection zooms retain their native combat scale.
+   const cell=3.4,pitch=Rooftop.enabled&&base===1?2.53:cell;
+   const normal=Math.max(1,Math.round(base*viewScale*pitch));
    if(!active()||!framing)return normal/cell;
    const box=framingBox(),fit=Math.max(1,Math.floor(game.height*cell/(box.bottom-box.top)));
    return Math.round(mix(normal,Math.min(normal,fit),ease(framing)))/cell
@@ -919,7 +941,7 @@ const Duel=(()=>{
    if(!active())return [l,top];
    // Shake is specified in reference screen pixels.
    k/=viewScale;
-   if(yard()){
+   if(yard()&&!Rooftop.enabled){
      l=w>=1030?605-w/2:cap(l,75,1135-w);
      top=h>=665?285-h/2:cap(top,-50,628-h)
    }
@@ -1079,7 +1101,7 @@ const Duel=(()=>{
  }
  return {active,control,startChallenge,onChallengeEnd:null,off,reset,struck,tick,targets,sprites,hud,reaction,camera,zoom,ground,hazards,turfMask,
    boot,beforeStep,passBody,forecast,projectedStep,get debug(){return lab},
-   resistance,buffer,slice,allowed,
+   resistance,buffer,slice,allowed,fitRoof,
    get stunned(){return active()&&hero.resolve.stun>0&&!end},
    get stopped(){return active()&&hero.resolve.stop>0&&!end},
    get stunLeft(){return active()?hero.resolve.stun:0},

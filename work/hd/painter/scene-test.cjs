@@ -30,8 +30,8 @@ function pixel(board){
    await board.waitFor({state:'visible'});
    const original=await hero(),title=await studio.locator('#title').innerText();
    await library('scene');
-   assert.equal(await studio.locator('#list button').count(),66);
-   assert.equal(await studio.locator('#list label').count(),11);
+   assert.equal(await studio.locator('#list button').count(),73);
+   assert.equal(await studio.locator('#list label').count(),12);
    await studio.locator('#sceneFilter').selectOption('云杉');
    assert.equal(await studio.locator('#list button').count(),8);
    await click('#variants [data-variant=spruce-8]');
@@ -41,7 +41,7 @@ function pixel(board){
    await click('#plus');assert.notEqual(await zoom(),fit);
    await click('#fit');assert.equal(await zoom(),fit);
    await studio.locator('#sceneFilter').selectOption('');
-   for(const id of ['spruce-1','reed-1','rock-1','wet-1','fern-1','grass-1','flower-1','pillar-1','fish-1','maple-gold']){
+   for(const id of ['spruce-1','reed-1','rock-1','wet-1','fern-1','grass-1','flower-1','pillar-1','fish-1','roof-tower','roof-ac','maple-gold']){
      await asset(id);
      assert(await board.isVisible(),id)
    }

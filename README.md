@@ -4,6 +4,16 @@
 
 ![比利的转身、行走和疾跑](docs/billy-motion.gif)
 
+## 旧城天台
+
+[自由试招](https://aaaayl0n.github.io/PixelZZZ/?scene=roof) · [波次挑战](https://aaaayl0n.github.io/PixelZZZ/?scene=roof&duel=a)
+
+从中央大平台往北走到停机坪，往南沿斜坡下到装卸台。左下角的钢梯通向二楼，对准入口后按住方向键 ← 或向左推摇杆就可以上楼。敌人也能沿楼梯和坡道追过来。
+
+天台采用朝向正北的正交镜头，视线从水平向下倾斜 30°。地面的圆环、楼顶设备和周围街区共用同一投影。画板的「场景素材 → 天台」里可以编辑空调、电控柜、货箱、路锥、裂晶、广告钢塔和水箱。
+
+![旧城天台全景](docs/roof.png)
+
 ## 芦苇浅溪
 
 [试玩浅溪](https://aaaayl0n.github.io/PixelZZZ/?scene=stream) · [返回原野草地](https://aaaayl0n.github.io/PixelZZZ/?scene=meadow)
@@ -88,7 +98,7 @@ npm run build
 
 ## 编辑和备份
 
-打开[场景素材画板](https://aaaayl0n.github.io/PixelZZZ/?scene=stream&library=scene#paint)，或在像素画板左栏选择「场景素材」。按分类查找秋树、云杉、芦苇、蕨类、草丛、野花、岸石、水下岩石、石柱、水面和补给。底部缩略图可以切换同类素材，右侧可以换成草地或浅水背景预览。
+打开[场景素材画板](https://aaaayl0n.github.io/PixelZZZ/?scene=stream&library=scene#paint)，或在像素画板左栏选择「场景素材」。按分类查找秋树、云杉、芦苇、蕨类、草丛、野花、岸石、水下岩石、石柱、水面、补给和天台设备。底部缩略图可以切换同类素材，右侧可以换成草地或浅水背景预览。
 
 画板保留场景素材的原始尺寸。修改同一款素材后，战斗中用到它的地方都会更新。芦苇继续随风和冲击摆动，石柱保留碰撞和破坏效果。按住空格对比原图，点「还原素材」恢复默认。场景素材和角色部件各自保存、撤销和备份。可在对应的「文件」菜单中导出修改记录，或导入、导出同尺寸透明 PNG。
 
@@ -120,6 +130,7 @@ npm run build
 - `npm test` 重新构建游戏，检查内嵌资源和存档键，并对比利运行姿势、枪口与碰撞检查。
 - `npm run test:browser` 使用本机安装的 Google Chrome，在构建完成后离线检查移动、射击、切换角色、战斗模拟、画板与旧存档兼容性。
 - `node work/hd/painter/scene-test.cjs` 检查素材切换、像素编辑、文件导入导出、刷新保存、还原和战斗画面。
+- `node work/hd/arena/roof-test.cjs` 检查天台投影、缩放、坡道和钢梯的通行与护栏边界、跨层追击、连续波次及手机入口。
 - `node work/hd/arena/stream-test.cjs` 检查浅溪视距、遮挡物碰撞和场景切换。`node work/hd/arena/stream-response-test.cjs` 检查波前到达、定向冲击、芦苇复原和停步水纹。命令前加 `BROWSER=webkit` 可使用 WebKit。
 - `node work/hd/arena/attack-stick-test.cjs` 检查移动与瞄准、连招换向、双枪快划及触控中断。`node work/hd/arena/lock-camera-test.cjs` 检查锁定、切换和解除时的镜头过渡。
 - `BROWSER=webkit node work/hd/arena/mobile-wave-bench.cjs` 用 Playwright WebKit 模拟 844×390、三倍像素密度的横屏设备，输出蓄能爆发、跳砸和重锤期间的草地绘制及游戏更新耗时，单位为毫秒。省略 `BROWSER=webkit` 可用 Chrome 复测。

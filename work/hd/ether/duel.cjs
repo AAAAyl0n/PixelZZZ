@@ -120,7 +120,7 @@ module.exports=html=>{
  if(Duel.recoil)p={...p,shock:Duel.recoil};
  let light=Turf.light(p.x,p.y);
  p={...p,illumination:Pigment.probe(p.x,p.y)};
- for(const v of enemies)v.prepared={arena:true,slot:v.v.slot,form:v.v.form,entryTime:v.v.entryTime,illumination:Pigment.probe(v.x,v.y,v.lift)};
+ for(const v of enemies)v.prepared={arena:true,lift:v.lift,slot:v.v.slot,form:v.v.form,entryTime:v.v.entryTime,illumination:Pigment.probe(v.x,v.y,v.lift)};
  Turf.draw(g,l,top,W,H,clock,[[p.x,p.y,!auto&&hero.act==='dash'],...enemies.filter(v=>!v.lift).map(v=>[v.x,v.y])]);g.translate(-l,-top);
  const layer=(alpha,fn)=>{
    if(alpha===1){fn();return}
@@ -145,6 +145,7 @@ module.exports=html=>{
    })})
  }
  if(Stream.enabled)Stream.actors(actors,g,p,enemies,clock);
+ if(Rooftop.enabled)Rooftop.actors(actors,g,p,enemies,clock);
  Duel.hazards(actors);
  actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
  Duel.ground(true);

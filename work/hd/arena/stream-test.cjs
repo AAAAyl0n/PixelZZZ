@@ -71,9 +71,10 @@ function combat(){
  const state=()=>JSON.stringify([Duel.result.simulation,Duel.result.wave,Duel.result.life,
    Duel.targets().map(v=>v.hp),Quarry.pillars.map(p=>p.hp)]);
  const before=state();
- for(const enabled of [false,true]){
+ for(const name of ['roof','meadow','stream']){
+   const enabled=name==='stream';
    $('biome').click();
-   check(Stream.enabled===enabled,'scene switch failed');
+   check(Biomes.current===name&&Stream.enabled===enabled,'scene switch failed');
    check(Quarry.solids.some(q=>q.scenery)===enabled,'collision state not switched');
    check(Duel.active()&&hero.resolve===resolve&&Duel.targets().includes(enemy)&&
      pillars===Quarry.pillars&&state()===before,'scene switch reset combat');
@@ -102,7 +103,9 @@ async function mobile(page){
  assert(name.trim()&&await page.evaluate(()=>Stream.enabled));
  await choice.tap();
  assert.notEqual(await choice.innerText(),name);
- assert.equal(await page.evaluate(()=>Stream.enabled),false);
+ assert.equal(await page.evaluate(()=>Biomes.current),'roof');
+ await choice.tap();
+ assert.equal(await page.evaluate(()=>Biomes.current),'meadow');
  await choice.tap();
  assert.equal(await choice.innerText(),name);
  await page.tap('[data-challenge=a]');

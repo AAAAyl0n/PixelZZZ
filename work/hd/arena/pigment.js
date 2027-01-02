@@ -24,7 +24,7 @@ const Pigment=(()=>{
  // fighter lands. Interpolate on a small lattice to avoid stepping at
  // a shadow edge. A raised hand and a planted boot can be lit differently.
  function probe(x,y,lift=0){
-   const {sx,sy}=FieldProjection;
+   const {sx,sy}=Rooftop.enabled?RoofProjection:FieldProjection;
    const n=5,field=new Float32Array(n*n);
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
      const h=lift+j*40;

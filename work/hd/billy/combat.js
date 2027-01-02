@@ -46,6 +46,7 @@ const BillyFire=(()=>{
    const targets=Duel.targets();
    for(const p of Quarry.solids)if(p.hp&&p.height>0)targets.push(p);
    for(const v of targets){
+     if(Rooftop.enabled&&RoofPath.blocked(a,v))continue;
      const heavy=(v.form??Rival.form)==='heavy';
      const rx=v.stone?v.radius:heavy?51:35,half=v.stone?v.height/2:heavy?72:56;
      const foot=v.y-(v.lift||0),mx=x-v.x,my=y-foot+half;

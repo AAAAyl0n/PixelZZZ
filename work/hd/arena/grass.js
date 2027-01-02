@@ -106,6 +106,7 @@ function reset(){
 // Each sample has an arrival time along the stroke and a damped recovery.
 function slash(x,y,d,weapon,shape,t,hand=1,turn=false){
  const a=d*Math.PI/4,dx=Math.cos(a),dy=sin(a);
+ if(Rooftop.enabled)return;
  const knife=weapon===1,heavy=weapon===2,reach=[94,67,107][weapon];
  const R=reach*1.3+9, duration=[.44,.335,.56][weapon],power=[1,.81,1.23][weapon];
  const hits=[];
@@ -258,6 +259,7 @@ function makeFront(){
  return {front,frontCtx,fragment,pixels:new Uint32Array(fragment.data.buffer)}
 }
 function foreground(g,x,y,ox=0,oy=0,raised=null){
+ if(Rooftop.enabled&&!mode)return;
  const X=(x+ox)/2,Y=(y+oy)/2;
  const left=floor(X)-20,top=floor(Y)-11;
  const sx=left-viewX,sy=top-viewY,w=surface.width,h=surface.height;
@@ -386,6 +388,7 @@ function streamSurface(g,left,top,W,H,w,x0,y0){
 
 function draw(g,left,top,W,H,t,people=[],live=true){
  nextFront=0;
+ if(live&&Rooftop.enabled)return Rooftop.draw(g,left,top,W,H,t);
  const x0=floor(left/2)-16,y0=floor(top/2)-3,w=((W+1)>>1)+33,h=((H+1)>>1)+7;
  if(surface.width!==w||surface.height!==h||!bits){
    surface.width=w;surface.height=h;roots=new Uint16Array(w*h);data=ctx.createImageData(w,h);bits=new Uint32Array(data.data.buffer);
@@ -411,6 +414,7 @@ const cover=document.createElement('canvas'),coverCtx=cover.getContext('2d');
 const bladeAlpha=Uint32Array.from({length:span},(_,z)=>round(255*smooth((z-9)/8))<<24);
 let veil,alpha;
 function occludeGuides(g){
+ if(Rooftop.enabled){g.clearRect(cam[0],cam[1],game.width/cam[2],game.height/cam[2]);return}
  const w=surface.width,h=surface.height;
  if(!veil||veil.width<w||veil.height<h){
    cover.width=max(cover.width,w);cover.height=max(cover.height,h);
@@ -431,6 +435,7 @@ function occludeGuides(g){
  g.restore()
 }
 function light(x,y){
+ if(Rooftop.enabled)return Rooftop.light(x,y);
  x=round(x/2);y=round(y/2)-6;
  const atlas=Stream.enabled?Stream.floor.light:sun;
  let total=0;

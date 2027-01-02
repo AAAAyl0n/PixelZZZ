@@ -178,7 +178,7 @@ const PillarArt=(()=>{
      return [x+dx+size*((X-x)*cv-b*sv),y+dy+size*((X-x)*sv+b*cv),max(0,h+size*c)]
    }
  }
- const depth=([,y,z])=>y+view*z;
+
  function normal(a,b,c){
    const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];
    const i=y*w-z*v,j=z*u-x*w,k=x*v-y*u,d=hypot(i,j,k)||1;
@@ -244,26 +244,31 @@ const PillarArt=(()=>{
    const cx=w>>1,cy=fall?60:anchor;
    const baseLight=neutral?.5:Turf.light(p.x,p.y);
    const paint=!neutral&&edits[p.id];
-   const uv=fall&&paint?new Int16Array(w*h).fill(-1):null;
+   // Original paint coordinates stay in the editor's neutral projection.
+   // Transfer those UVs to the lowered roof camera just like the debris.
+   const roof=!neutral&&Rooftop.enabled;
+   const {depth:angle,sx:dx,sy:dy}=roof?RoofProjection:FieldProjection;
+   const depth=([,y,z])=>y+angle*z;
+   const uv=(fall||roof)&&paint?new Int16Array(w*h).fill(-1):null;
    const image=document.createElement('canvas');
    image.width=w;image.height=h;
    const c=image.getContext('2d'),raw=c.createImageData(w,h),rgb=new Uint32Array(raw.data.buffer);
    const zbuf=new Float32Array(w*h).fill(-Infinity);
    const transforms=fall?mesh.centers.map((v,i)=>transform(v,i,p)):null;
-   const project=([x,y,z])=>[cx+x/px,cy+(view*y-z)/px];
+   const project=([x,y,z])=>[cx+x/px,cy+(angle*y-z)/px];
    for(const f of mesh.faces){
      if(!fall&&f.inside)continue;
      const tx=transforms?.[f.group];
      const a=tx?tx(f.a):f.a,b=tx?tx(f.b):f.b,d=tx?tx(f.c):f.c;
      const n=normal(a,b,d);
-     if(n[1]+view*n[2]<=0)continue;
+     if(n[1]+angle*n[2]<=0)continue;
      raster(project(a),project(b),project(d),w,h,(i,u,v)=>{
        const k=1-u-v,q=depth(a)*k+depth(b)*u+depth(d)*v;
        if(zbuf[i]>q)return;
        zbuf[i]=q;
        const x=a[0]*k+b[0]*u+d[0]*v,y=a[1]*k+b[1]*u+d[1]*v,z=a[2]*k+b[2]*u+d[2]*v;
-       const light=neutral?.5:round(6*mix(baseLight,Turf.light(p.x+x+sx*z,p.y+y*.78+sy*z),.37))/6;
-       const [r,g,b0]=mineral(p.id,x,y,z,n,f.bias,light,damage);
+       const light=neutral?.5:round(6*mix(baseLight,Turf.light(p.x+x+dx*z,p.y+y*angle+dy*z),.37))/6;
+       const [r,g,b0]=mineral(p.id,x,y,z,roof?[-n[0],n[1],n[2]]:n,f.bias,light,damage);
        rgb[i]=0xff000000|(b0<<16)|(g<<8)|r;
        if(uv){
          // Follow the original face as the wedge rotates. Freshly exposed
@@ -296,7 +301,7 @@ const PillarArt=(()=>{
  }
  function draw(g,p){
    const hurt=p.hp?(p.hp===6?0:p.hp>=4?1:p.hp>=2?2:3):0;
-   const key=p.hp?'live'+hurt:'fall'+min(48,floor(p.age*60));
+   const key=Biomes.current+(p.hp?'live'+hurt:'fall'+min(48,floor(p.age*60)));
    if(!p.art||key!==p.art.key||p.art.x!==p.x||p.art.y!==p.y||p.art.paint!==edits[p.id])
      p.art={...tile(p,hurt),key,x:p.x,y:p.y,paint:edits[p.id]};
    const {image,cx,cy}=p.art;
@@ -322,7 +327,7 @@ const PillarArt=(()=>{
          const a=2.4*i+p.id,r=p.radius+t*(10+i*1.2);
          const size=2+i%3;
          g.fillStyle=i%3?'#efd4a2':'#84604c';
-         g.fillRect(round(x+r*cos(a)),round(y+r*view*sin(a)-(9+i)*4*t*(1-t)),size,size)
+         g.fillRect(round(x+r*cos(a)),round(y+r*(Rooftop.enabled?RoofProjection.depth:view)*sin(a)-(9+i)*4*t*(1-t)),size,size)
        }
        g.globalAlpha=alpha
      }

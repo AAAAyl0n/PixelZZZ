@@ -26,6 +26,8 @@ const scenes=(()=>{
  add('fish-1','水面','溪鱼',()=>({frame:Stream.minnow}));
  add('glint-1','水面','水面星光',()=>({frame:Stream.glint}));
  add('burger','补给','回复汉堡',()=>BurgerArt);
+ for(const [id,name] of Object.entries({ac:'双扇空调',box:'电控柜',cargo:'货箱',cone:'路锥',shard:'裂晶',tower:'广告钢塔',tank:'楼顶水箱'}))
+   add('roof-'+id,'天台',name,()=>({frame:RoofProps.make(id)}));
  for(const [name,keys] of groups)filter.add(new Option(name+' · '+keys.length,name));
  db.scene={};base.scene={};shapes.scene={};
  const storage='project-pixelz.scenery.v1',edits=new Map();
@@ -75,6 +77,7 @@ const scenes=(()=>{
    if(entry.group==='水面')delete backdrops.water;
    else if(['蕨类','草丛','野花'].includes(entry.group))delete backdrops.land;
    if(entry.apply){entry.apply(pixels);return}
+   if(entry.group==='天台')Rooftop.invalidate();
    const {w,h}=source[k],neutral=entry.tiles[tone].original.data;
    for(const light of entry.lit?[0,1,2,3,4]:[tone]){
      const tile=entry.tiles[light]??=read(entry.make(light));

@@ -33,6 +33,7 @@ const EtherTactics=(()=>{
  }
  // Directions have unit length on the ground. Position y includes depth.
  function inside(p,b){
+   if(Rooftop.enabled&&!RoofPath.inside(p,0))return false;
    return !b||p.x>=b.left&&p.x<=b.right&&p.y>=b.top&&p.y<=b.bottom
  }
  function edge(v,x,y,b){
@@ -209,6 +210,7 @@ const EtherTactics=(()=>{
  // Reserve walking destinations as well as physical space. An attack
  // target is a snapshot of the player, not a destination for the feet.
  function route(v,q,a,mate,g){
+   if(Rooftop.enabled&&RoofPath.blocked(v,q,Quarry.bodyRadius(v)))return false;
    if(!inside(q,g.bounds)||dist(q,v)<6||!corridor(v,q,mate,80))return false;
    if(mate?.target&&!mate.spec&&mate.plan>0&&dist(mate.target,q)<81)return false;
    const clearance=v.form==='heavy'?66:55;
@@ -381,7 +383,9 @@ const EtherTactics=(()=>{
  }
  function walk(v,dt,g,mate,a){
    const p=profiles[v.form],q=v.target&&Quarry.steer(v,v.target);
-   if(q&&dist(v,q)>1){
+   // Two consecutive gates can meet at a right angle. Finish that last
+   // fraction of a step before turning around the end of the railing.
+   if(q&&dist(v,q)>(v.purpose==='stairs'?1e-7:1)){
      const r=delta(v,q),d=Math.hypot(r.x,r.y);
      const run=mix(119,149,ease((v.range-p.engage)/(p.pursue-p.engage)));
      const speed=run*(v.state==='flank'&&v.range<p.engage?.82:v.state==='retreat'?.92:1);
@@ -389,8 +393,18 @@ const EtherTactics=(()=>{
      v.velocity=mix(v.velocity||speed,speed*brake,1-Math.exp(-dt*19));
      const stride=Math.min(d,dt*v.velocity);
      const next={x:v.x+r.x*stride/d,y:v.y+depth*r.y*stride/d};
-     if(inside(next,g.bounds)&&(!mate||dist(next,mate)>=81||dist(next,mate)>dist(v,mate))&&
-        (a.act==='dash'||dist(a,next)>=Math.min(v.range,v.form==='heavy'?66:55)-1e-6)){
+     if(Rooftop.enabled&&mate&&dist(next,mate)<81&&dist(next,mate)<dist(v,mate)){
+       // One fighter can already see the player while the other is
+       // still headed for the ramp. Let either slide past the other.
+       const m=delta(mate,v),len=Math.hypot(m.x,m.y)||1;
+       const along=(m.x*r.y-m.y*r.x)/(len*d);
+       if(Math.abs(along)>.1){
+         next.x=v.x-stride*m.y*along/len;
+         next.y=v.y+stride*depth*m.x*along/len
+       }
+     }
+     if(inside(next,g.bounds)&&(!mate||dist(next,mate)>=81||dist(next,mate)>dist(v,mate)||Rooftop.enabled&&RoofPath.blocked(next,mate))&&
+        (a.act==='dash'||dist(a,next)>=Math.min(v.range,v.form==='heavy'?66:55)-1e-6||Rooftop.enabled&&RoofPath.blocked(next,a))){
        v.x=next.x;v.y=next.y;
        const beat=(v.stepBeat||0)+stride/(v.form==='heavy'?55:43);
        if(beat>=1)sound('step',v.x,v.form==='heavy'?.61:.83,v.form==='heavy'?.94:.54);
@@ -418,6 +432,15 @@ const EtherTactics=(()=>{
    for(const v of living){
      if(v.blockFrame||v.spec||v.state==='hit'||v.state==='guard')continue;
      const mate=other(v),main=v.slot===g.lead;
+     if(Rooftop.enabled){
+       const gate=RoofPath.waypoint(v,a);
+       if(gate){
+         plan(v,'approach',gate,0,'stairs');
+         walk(v,dt,g,mate,a);
+         continue
+       }
+       if(v.purpose==='stairs')v.think=0
+     }
      if(main&&answerPressure(v,a,mate,g,start))continue;
      const ready=!v.wait,justReady=ready&&!v.ready;
      v.ready=ready;

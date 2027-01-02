@@ -1,5 +1,7 @@
 // Keep the controls mounted across refreshes so focus and hover stay put.
 Object.assign(uiGlyphPaths,{
+ roof:'M3 21h18M5 21V8h7v13M12 12h7v9M8 8V3m0 9h1m-1 4h1m6 0h1',
+ waves:'M2 6q2 3 5 0t5 0 5 0 5 0M2 12q2 3 5 0t5 0 5 0 5 0M2 18q2 3 5 0t5 0 5 0 5 0',
  leaf:'M4 16C1 6 13 5 20 3c1 11-2 17-11 16l-3-1M3 21l12-12m-6 6 5 .2',
  swap:'M3 8h18l-4-4M21 16H3l4 4',
  records:'M4 4h11a3 3 0 0 1 3 3v13H6a2 2 0 0 1-2-2Zm0 14a2 2 0 0 1 2-2h12M9 8l4 4m0-4-4 4M18 7h2v11',
@@ -57,7 +59,7 @@ function refreshWorkspace(){
  collapse(compact.matches);
  compact.onchange=e=>collapse(e.matches);
  fold.onclick=()=>collapse(!main.classList.contains('folded'));
- Stream.mount();
+ Biomes.mount();
  $('distance').onclick=()=>{zoom=(zoom+1)%3;refresh()};
  $('rate').onclick=cycleSpeed;
  $('pauseGame').onclick=toggle;

@@ -6,7 +6,6 @@ const Stream=(()=>{
  const {bank,channel,index}=StreamFloor;
  const clamp=x=>min(1,max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
  const at=(x,y)=>index(floor(x/2),floor(y/2));
- let enabled=['stream','garden'].includes(new URLSearchParams(location.search).get('scene'));
  const objects=[],solids=[],visible=[],below=[],fish=[],sparkles=[];
  let atlas,seed=15702;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
@@ -111,7 +110,7 @@ const Stream=(()=>{
  }
  let gridX,gridY,near=[];
  function obstacles(x,y){
-   if(!enabled)return [];
+   if(Biomes.current!=='stream')return [];
    prepare();
    const a=floor(x/512),b=floor(y/512);
    if(a===gridX&&b===gridY)return near;
@@ -308,35 +307,8 @@ const Stream=(()=>{
    g.fillRect(snap(x)+S,snap(y),3*S,S);
    g.restore()
  }
- function mount(){
-   const buttons=[$('biome'),$('phoneBiome')];
-   function label(){
-     for(const b of buttons){
-       const name=enabled?'芦苇浅溪':'原野草地';
-       b.querySelector('b').textContent=name;
-       b.setAttribute('aria-label','切换场景，当前为'+name);
-       b.title='切换至'+(enabled?'原野草地':'芦苇浅溪')
-     }
-   }
-   function swap(){
-     enabled=!enabled;trail.length=0;lastStep=-1;feet=new WeakMap();
-     if(enabled){
-       prepare();
-       Quarry.fitStream();
-       Quarry.constrain(hero);
-       for(const v of Duel.targets())Quarry.constrain(v)
-     }
-     Turf.reset();
-     label();
-     const u=new URL(location.href);
-     u.searchParams.set('scene',enabled?'stream':'meadow');
-     try{history.replaceState(history.state,'',u)}catch{} // Local file previews can disallow URL changes.
-   }
-   for(const b of buttons){
-     for(const i of b.querySelectorAll('[data-icon]'))i.innerHTML=uiGlyph(i.dataset.icon);
-     b.onclick=swap
-   }
-   label()
+ function reset(){
+   trail.length=0;lastStep=-1;feet=new WeakMap()
  }
- return {mount,obstacles,ground,actors,reflect,wake,minnow,glint,get enabled(){return enabled},get floor(){return prepare()}}
+ return {reset,obstacles,ground,actors,reflect,wake,minnow,glint,get enabled(){return Biomes.current==='stream'},get floor(){return prepare()}}
 })();

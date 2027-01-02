@@ -1480,6 +1480,7 @@ function draw(g,x,y,d=4,act='idle',phase=0,sun=0,flash=0,variant='plain',motion=
  else raster(d,act,phase,sun,flash,variant,motion,reaction,surface,source);
  source.ctx.putImageData(source.image,0,0);
  g.save();g.imageSmoothingEnabled=false;
+ if(arena&&Rooftop.enabled)Rooftop.castActor(g,x,y,source.image.data,W,O,B,surface.lift);
  if(arena&&Stream.enabled)Stream.reflect(g,x,y,clock,source.ctx.canvas,O,B,S);
  g.translate(R(x),R(y));g.drawImage(source.ctx.canvas,-O*S,-B*S,W*S,H*S);g.restore();
  return surface.visible
