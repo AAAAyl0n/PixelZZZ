@@ -1,5 +1,7 @@
 // Keep the controls mounted across refreshes so focus and hover stay put.
 Object.assign(uiGlyphPaths,{
+ leaf:'M4 16C1 6 13 5 20 3c1 11-2 17-11 16l-3-1M3 21l12-12m-6 6 5 .2',
+ swap:'M3 8h18l-4-4M21 16H3l4 4',
  records:'M4 4h11a3 3 0 0 1 3 3v13H6a2 2 0 0 1-2-2Zm0 14a2 2 0 0 1 2-2h12M9 8l4 4m0-4-4 4M18 7h2v11',
  panel:'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM9 4v16m7-11-3 3 3 3',
  gamepad:'M7 5h10c3 0 3.8 3.8 4.7 10.8.5 4.3-2.6 4.9-4.7 2l-1.8-2.4H8.8L7 17.8c-2.1 2.9-5.2 2.3-4.7-2C3.2 8.8 4 5 7 5ZM6 10.3h4m-2-2v4m7-1h.5m2-2h.5',
@@ -55,6 +57,7 @@ function refreshWorkspace(){
  collapse(compact.matches);
  compact.onchange=e=>collapse(e.matches);
  fold.onclick=()=>collapse(!main.classList.contains('folded'));
+ Stream.mount();
  $('distance').onclick=()=>{zoom=(zoom+1)%3;refresh()};
  $('rate').onclick=cycleSpeed;
  $('pauseGame').onclick=toggle;

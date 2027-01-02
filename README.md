@@ -4,6 +4,18 @@
 
 ![比利的转身、行走和疾跑](docs/billy-motion.gif)
 
+## 芦苇浅溪
+
+[试玩浅溪](https://aaaayl0n.github.io/PixelZZZ/?scene=stream) · [返回原野草地](https://aaaayl0n.github.io/PixelZZZ/?scene=meadow)
+
+桌面端点击视距旁的场景名，手机端在横屏选角页下方切换。浅溪可以涉水，闪步会留下水花。树干和岸边的大石头可以挡住冲刺和子弹。切换场景会保留战斗进度。
+
+![芦苇浅溪战斗实景](docs/stream.png)
+
+[预览云杉](docs/stream-spruces.png) · [8 棵云杉的透明图集](docs/stream-spruces-sheet.png)
+
+图集按 4 列 2 行排列，单格 128 × 208 像素。以每格左上角为原点，树根锚点为 (64, 196)。树形与配色来自 [stream-trees.js](work/hd/arena/stream-trees.js)。
+
 ## 手机游玩
 
 用手机打开[游戏页面](https://aaaayl0n.github.io/PixelZZZ/)，横屏选择比利、狛野真斗或安比，默认开始波次挑战。选角前可以切换到[重型循环](https://aaaayl0n.github.io/PixelZZZ/?duel=b)。音效默认开启，点选角色时开始播放。选角页右上角可以静音。

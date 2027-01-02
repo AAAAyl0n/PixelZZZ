@@ -85,6 +85,7 @@
 <header>
  <div class="crumb"><i data-icon="gamepad"></i><span>演武场</span><i data-icon="right"></i><strong id="sessionName">自由试招</strong></div>
  <div class="settings">
+  <button id="biome" title="切换场景"><i data-icon="leaf"></i><b></b><i data-icon="swap"></i></button>
   <button id="distance" title="切换视距 (Z)"><i data-icon="zoom"></i><span>视距</span><b></b></button>
   <button id="rate" title="切换播放速度"><i data-icon="speed"></i><span>速度</span><b></b></button>
   <div class="divider"></div>
@@ -156,6 +157,7 @@
   <button id="skipArena" aria-label="返回演武场"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
  </div>
  <div id="phoneRoster"></div>
+ <button id="phoneBiome" title="切换场景"><i data-icon="leaf"></i><b></b><i data-icon="swap"></i></button>
  <p id="homeHint" hidden>想隐藏地址栏？在 Safari 点「共享」<br>选择「添加到主屏幕」，从图标启动。</p>
 </dialog>
 <script>
@@ -164,6 +166,14 @@ const Parts={{kit/parts.json}},refInfo={{arena/timing.json}};
 {{rig.js}}
 {{arena/pigment.js}}
 {{arena/projection.js}}
+{{arena/stream-art.js}}
+{{arena/stream-floor.js}}
+{{arena/stream-trees.js}}
+{{arena/stream-rocks.js}}
+{{arena/stream-reeds.js}}
+{{arena/stream-herbs.js}}
+{{arena/stream-air.js}}
+{{arena/stream.js}}
 {{arena/grass.js}}{{fx3.js}}
 {{rival/grid-rival.js}}
 {{arena/target.js}}{{arena/combat.js}}{{arena/audio.js}}{{arena/attack-stick.js}}{{arena/ui.js}}{{arena/workspace.js}}{{arena/mobile.js}}

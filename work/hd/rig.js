@@ -1223,6 +1223,7 @@ let tile;
 function draw(g,x,y,opts={},unit=3.4,hint=false){
  if(!tile){tile=document.createElement('canvas');tile.width=W;tile.height=H}
  let a=raster(opts);tile.getContext('2d').putImageData(new ImageData(a.rgba,W,H),0,0);
+ if(opts.arena&&Stream.enabled)Stream.reflect(g,x,y,opts.t,tile,O,B,unit);
  g.save();g.imageSmoothingEnabled=false;g.translate(Math.round(x),Math.round(y));g.drawImage(tile,-O*unit,-B*unit,W*unit,H*unit);
  if(hint){
    g.lineWidth=.55;g.strokeStyle='#142120';g.fillStyle='#ffec97';

@@ -11,7 +11,7 @@
 #phoneHeading svg{width:21px;height:21px}
 #phoneSound[aria-pressed=true]{color:#cefa60}
 #phoneSound[aria-pressed=true] .soundOff,#phoneSound[aria-pressed=false] .soundOn,
-#phoneStart:not(.selecting) :is(#phoneSound,#phoneRoster,#phoneModes),#phoneStart.selecting #rotatePhone{display:none}
+#phoneStart:not(.selecting) :is(#phoneSound,#phoneRoster,#phoneModes,#phoneBiome),#phoneStart.selecting #rotatePhone{display:none}
 #phoneStart:not(.selecting) #skipArena{position:absolute;right:8px;top:8px;background:none}
 #homeHint{margin:18px 0 0;font-size:13px;color:#bfc1cb;line-height:1.6}
 #phoneStart.selecting{
@@ -32,10 +32,19 @@
  .selecting #phoneTitle{font-size:17px;gap:6px}
  #phoneHeading #phoneModes button{padding:0 7px}
 }
+#phoneBiome{
+ margin:clamp(6px,3dvh,16px) auto 0;padding:0 18px;gap:10px;display:flex;justify-content:center;
+ height:clamp(32px,10dvh,42px);background:#ffffff14;touch-action:none;border-radius:24px;color:white
+}
+#phoneBiome svg{color:#cefa60}
+#phoneBiome b{font-size:clamp(13px,3.8dvh,16px)}
+#biome [data-icon=swap] svg{width:14px;opacity:.68}
+@media(max-width:700px){#biome [data-icon=swap]{display:none}}
+@media(max-width:410px){#biome b{display:none}}
 #phoneRoster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
 #phoneRoster button{
  position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;
- justify-content:flex-end;gap:2px;height:min(64dvh,34vw,322px);padding:clamp(10px,4dvh,20px);
+ justify-content:flex-end;gap:2px;height:min(58dvh,34vw,322px);padding:clamp(10px,4dvh,20px);
  border-radius:clamp(12px,4dvh,20px);background:repeating-linear-gradient(-45deg,#0000 0 7px,#00000009 7px 9px),var(--tint);
  color:white;box-shadow:inset 0 0 0 1px #fff3;touch-action:none;-webkit-tap-highlight-color:transparent
 }

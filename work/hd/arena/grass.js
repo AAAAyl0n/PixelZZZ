@@ -39,7 +39,8 @@ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
  base[i]=pack(r,g,bl);sun[i]=round(255*smooth((g-93)/83))
 }
 const count=147,span=25,total=N*count;
-const bx=new Uint16Array(total),bend=new Float32Array(total),height=new Uint8Array(total),wide=new Uint8Array(total),col=new Uint32Array(total*span);
+const bx=new Uint16Array(total),bend=new Float32Array(total),wide=new Uint8Array(total),col=new Uint32Array(total*span);
+let height=new Uint8Array(total);
 for(let y=0,k=0;y<N;y++)for(let j=0;j<count;j++,k++){
  let x=bx[k]=floor(rand()*N),c=base[index(x,y-6)],g=(c>>8)&255,r=c&255,b=(c>>16)&255;
  // Separate individual stems at the edge of a shadow. An average of
@@ -61,6 +62,28 @@ for(let y=0,k=0;y<N;y++)for(let j=0;j<count;j++,k++){
   let peak=(jitter-16.4+hot*p*p*p)*(.158+.842*l);
   col[k*span+z]=pack(r+peak*1.11-(tint?12:0),g+peak,b+peak*.32+(tint?6:0))
  }
+}
+// Reuse root positions, pressure and wind for both terrains. Only the
+// colour gradients and length of the grass depend on the stream atlas.
+const meadow={base,sun,height,col,stride:span};
+let shallows;
+function streamBlades(){
+ const {ground:base,light:sun,density}=Stream.floor;
+ const stride=18,height=new Uint8Array(total),col=new Uint32Array(total*stride);
+ for(let k=0;k<total;k++){
+   const i=index(bx[k],floor(k/count)),d=density[i]/255;
+   if(d<.16||rand()>d*.68)continue;
+   const rgb=base[i],r=rgb&255,g=rgb>>8&255,b=rgb>>16&255;
+   const h=sun[i]/255;
+   const len=height[k]=min(stride,max(3,floor(meadow.height[k]*(.5+.68*d))));
+   // Keep neighbouring blades in the same two tones. Movement and the
+   // silhouette of each clump supply the detail instead of tip noise.
+   for(let z=0;z<len;z++){
+     const v=z<len*.43?-7:6+8*h;
+     col[k*stride+z]=pack(r+v,g+v,b+v*.68)
+   }
+ }
+ return {base,sun,height,col,stride}
 }
 const surface=document.createElement('canvas'),ctx=surface.getContext('2d',{alpha:false});
 let data,bits,wave=new Float32Array(4096);
@@ -196,7 +219,9 @@ function scatter(x,y,dx,dy,n,r,t,mode,side){
    const sx=x+towards*radius*dx-lateral*dy,sy=y+.78*(towards*radius*dy+lateral*dx);
    const a=mode===4?-.45:mode===3?.34:.75,b=mode===3?side:Math.sign(lateral)*(.48+random()*.51);
    const v=14+random()*21,seconds=(mode===4?.22:.31)+random()*.16;
-   const c=base[index(round(sx/2),round(sy/2)-4)];
+   const k=index(round(sx/2),round(sy/2)-4);
+   if(Stream.enabled&&Stream.floor.density[k]<48)continue;
+   const c=(Stream.enabled?Stream.floor.ground:base)[k];
    const green=c>>8&255,bright=green<137||random()>.54;
    const value=bright?min(236,green+56):max(84,green*.55);
    loose.push({x:sx,y:sy,vx:(a*dx-b*dy)*v,vy:(a*dy+b*dx)*v*.78,
@@ -261,13 +286,27 @@ function foreground(g,x,y,ox=0,oy=0,raised=null){
      pixels[v*fw+u]=(round(a*255)<<24)|(round((rgb>>16&255)*shade)<<16)|(round((rgb>>8&255)*shade)<<8)|round((rgb&255)*shade)
    }
  }
+ if(height===shallows?.height){
+   // The blade that crosses a boot must occupy the same cell as its root.
+   // Increasing source steps allow in-place compaction of the small patch.
+   const S=StreamArt.step,l=Math.ceil(left*2/S-.5),t=Math.ceil(top*2/S-.5);
+   const cols=Math.ceil((left+fw)*2/S-.5)-l,rows=Math.ceil((top+fh)*2/S-.5)-t;
+   for(let v=0;v<rows;v++){
+     const row=(floor((t+v+.5)*S/2)-top)*fw;
+     for(let u=0;u<cols;u++)pixels[v*fw+u]=pixels[row+floor((l+u+.5)*S/2)-left]
+   }
+   frontCtx.putImageData(fragment,0,0);
+   g.save();g.imageSmoothingEnabled=false;
+   g.drawImage(front,0,0,cols,rows,l*S-ox,t*S-oy,cols*S,rows*S);
+   g.restore();return
+ }
  frontCtx.putImageData(fragment,0,0);
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.drawImage(front,left*2-ox,top*2-oy,fw*2,fh*2);g.restore()
 }
 
 // Keep the hot raster loop separate from the changing sets of enemy
 // attacks. On WebKit a new effect could slow this entire loop for a frame.
-function growBlades(x0,y0,w,h,t){
+function growBlades(x0,y0,w,h,t,{base,col,stride}){
  const wrap=x0&M;
  for(let j=0;j<h;j++){
    let row=((y0+j)&M)<<10;
@@ -278,14 +317,16 @@ function growBlades(x0,y0,w,h,t){
    const drift=1.1*sin((y+y0)*.056+1.8*t)+.46*sin((y+y0)*.118-t*2.22);
    for(let k=row;k<row+count;k++){
     for(let x=(bx[k]-x0)&M;x<w;x+=N){
-     const len=height[k],d=max(0,y-h+1),end=min(len,y+1);
+     const len=height[k];
+     if(!len)continue;
+     const d=max(0,y-h+1),end=min(len,y+1);
      const load=crush[k],hit=gustP[k];
      const wind=bend[k]+wave[x+y]+drift,width=wide[k];
      // Round offsets toward +infinity at ties, including leftward bends.
      // floor(x + .5) avoids a negative-zero result in this WebKit hot loop.
      if(load===0&&hit===0){
        const factor=wind/((len-1)*18);
-       for(let z=d,i=(y-d)*w,s=k*span+d;z<end;z++,i-=w,s++){
+       for(let z=d,i=(y-d)*w,s=k*stride+d;z<end;z++,i-=w,s++){
          // A gust can push a tip past the row edge. Keep it out of
          // neighbouring rows and avoid out-of-bounds stores in WebKit.
          const u=x+floor(.5+factor*z*(z*.61+len*.39));
@@ -299,7 +340,7 @@ function growBlades(x0,y0,w,h,t){
        const lean=cut(part[k]+gustX[k],-len*.89,len*.89);
        const factor=(wind+lean*18/(len-1))/((len-1)*18);
        let prev=x;
-       for(let z=d,s=k*span+d;z<end;z++,s++){
+       for(let z=d,s=k*stride+d;z<end;z++,s++){
          const xx=x+floor(.5+factor*z*(z*.61+len*.39)),yy=y-z+round(z*press);
          const color=strokePixel(col[s],amt,z,len);
          let a=min(prev,xx),b=max(prev,xx)+(z<width?1:0);
@@ -318,6 +359,30 @@ function growBlades(x0,y0,w,h,t){
  }
 }
 
+// Keep the pressure simulation on its existing 2-unit lattice. Sample it
+// once at the centre of each art cell before it reaches the camera, so a
+// pan cannot change the width of any stem, pebble or patch of foam.
+const tiles=document.createElement('canvas'),tileCtx=tiles.getContext('2d',{alpha:false});
+let tileData,tileBits,sampleX;
+function streamSurface(g,left,top,W,H,w,x0,y0){
+ const S=StreamArt.step,ox=floor(left/S),oy=floor(top/S);
+ const cols=Math.ceil(W/S)+1,rows=Math.ceil(H/S)+1;
+ if(!tileData||tiles.width!==cols||tiles.height!==rows){
+   tiles.width=cols;tiles.height=rows;
+   tileData=tileCtx.createImageData(cols,rows);
+   tileBits=new Uint32Array(tileData.data.buffer);sampleX=new Int32Array(cols)
+ }
+ for(let x=0;x<cols;x++)sampleX[x]=floor((ox+x+.5)*S/2)-x0;
+ for(let y=0,k=0;y<rows;y++){
+   const offset=(floor((oy+y+.5)*S/2)-y0)*w;
+   for(let x=0;x<cols;x++)tileBits[k++]=bits[offset+sampleX[x]]
+ }
+ tileCtx.putImageData(tileData,0,0);
+ g.save();g.imageSmoothingEnabled=false;
+ g.drawImage(tiles,ox*S-left,oy*S-top,cols*S,rows*S);
+ g.restore()
+}
+
 function draw(g,left,top,W,H,t,people=[],live=true){
  nextFront=0;
  const x0=floor(left/2)-16,y0=floor(top/2)-3,w=((W+1)>>1)+33,h=((H+1)>>1)+7;
@@ -328,9 +393,12 @@ function draw(g,left,top,W,H,t,people=[],live=true){
 
  for(let x=0;x<w+h+span+20;x++)wave[x]=1.9*sin((x+x0+y0)*.035-t*2.4)+.86*sin((x+x0+y0)*.074-t*3.26);
  viewX=x0;viewY=y0;roots.fill(0);
+ const field=live&&Stream.enabled?(shallows??=streamBlades()):meadow;
+ height=field.height;
  tread(people,t,live);
- growBlades(x0,y0,w,h,t);
+ growBlades(x0,y0,w,h,t,field);
  if(live&&loose.length)fly(t,w,h);
+ if(field!==meadow)return streamSurface(g,left,top,W,H,w,x0,y0);
  ctx.putImageData(data,0,0);
  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='low';g.drawImage(surface,x0*2-left,y0*2-top,w*2,h*2);g.restore()
 }
@@ -363,8 +431,9 @@ function occludeGuides(g){
 }
 function light(x,y){
  x=round(x/2);y=round(y/2)-6;
+ const atlas=Stream.enabled?Stream.floor.light:sun;
  let total=0;
- for(let j=-5;j<=5;j+=5)for(let i=-5;i<=5;i+=5)total+=sun[index(x+i,y+j)];
+ for(let j=-5;j<=5;j+=5)for(let i=-5;i<=5;i+=5)total+=atlas[index(x+i,y+j)];
  return total/2295
 }
 return {draw,light,foreground,occludeGuides,slash,reset}

@@ -63,7 +63,7 @@ module.exports=html=>{
    partGrass(s);
    if(s.variant==='wave'){pressure=s;pressMeadow(s)}
  }`);
- sub(' if(live&&loose.length)fly(t,w,h);',` if(live&&Quarry.active)PillarArt.shade(Quarry.pillars,bits,roots,sun,index,x0,y0,w,h);
+ sub(' if(live&&loose.length)fly(t,w,h);',` if(live&&Quarry.active)PillarArt.shade(Quarry.pillars,bits,roots,field.sun,index,x0,y0,w,h);
  if(pressure)refractMeadow(pressure,w,h);
  if(live&&loose.length)fly(t,w,h);`);
  sub("function foreground(g,x,y,ox=0,oy=0,raised=null){",`function foreground(g,x,y,ox=0,oy=0,raised=null){
@@ -126,6 +126,7 @@ module.exports=html=>{
    if(alpha===1){fn();return}
    if(alpha>0){g.save();g.globalAlpha*=alpha;fn();g.restore()}
  };
+ if(Stream.enabled)Stream.ground(g,l,top,W,H,clock,p);
  Duel.ground(false);
  shadow(g,p.x,p.y,Duel.playerFade);
  for(const v of enemies)shadow(g,v.x,v.y,v.alpha*(1-.52*v.air),v.v.form==='heavy'?1.52-.45*v.air:1.08);
@@ -139,15 +140,18 @@ module.exports=html=>{
      if(fx)EtherFX.draw(g,v.v,false);
      const visible=Rival.draw(g,v.x,v.y-v.lift,...v.pose,Turf.light(v.x,v.y),v.flash,v.variant,v.motion,v.reaction,true,v.prepared);
      if(fx)EtherFX.draw(g,v.v,true,visible);
+     if(!v.lift&&Stream.enabled)Stream.wake(g,v.x,v.y,clock,v.v.form==='heavy');
      if(!v.lift)Turf.foreground(g,v.x,v.y)
    })})
  }
+ if(Stream.enabled)Stream.actors(actors,g,p,enemies,clock);
  Duel.hazards(actors);
  actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
  Duel.ground(true);
  Duel.debug?.draw(g);
  layer(Duel.playerFade,()=>actionFx(g,p));
  if(fxOn){
+  if(Stream.enabled)StreamAir.draw(g,l,top,W,H,clock,p);
   Duel.reaction();
   if(!Duel.active())for(const {x,y,age,v} of enemies)if(age>=0&&age<.16)
     Hero.voltHit(g,x,y-(v.lift||0),v.dir,isSilverHero()?age:age*4/3,v.cold);

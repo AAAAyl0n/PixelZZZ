@@ -221,7 +221,7 @@ function advanceStrike(a,md,dt){
    // Record the exact pose and target centres before recoil or a broken
    // pillar changes the scene. A miss has a contact frame too.
    if(seq.heavy)a.lastCut={x:a.x,y:a.y,d:dir0,i,t,targets:[],
-     stones:Quarry.pillars.filter(p=>p.hp&&p.height)};
+     stones:Quarry.solids.filter(p=>p.hp&&p.height)};
    for(const target of Duel.targets()){
      const {x,y}=EtherMoves.delta(a,target),fwd=x*vx(dir0)+y*vy(dir0),lat=y*vx(dir0)-x*vy(dir0);
      const big=(target.form??Rival.form)==='heavy';
@@ -484,7 +484,7 @@ function field(p){
  Turf.draw(g,l,top,W,H,clock,[[p.x,p.y,!auto&&hero.act==='dash'],[tx,ty]]);g.translate(-l,-top);
  let light=Turf.light(p.x,p.y);
  shadow(g,p.x,p.y);shadow(g,tx,ty);
- const paintA=()=>{const sprite=Hero.draw(g,p.x,p.y,{...p,t:clock,arena:true,sun:light*.93,grassMask:true},3.4,bones);Turf.foreground(g,p.x,p.y,0,0,sprite?.raised)};
+ const paintA=()=>{const sprite=Hero.draw(g,p.x,p.y,{...p,t:clock,arena:true,sun:light*.93,grassMask:true},3.4,bones);if(Stream.enabled)Stream.wake(g,p.x,p.y,clock);Turf.foreground(g,p.x,p.y,0,0,sprite?.raised)};
  const paintB=()=>{Rival.draw(g,tx,ty,p.x<tx?4:0,age<.32?'hit':'idle',age<.32?Math.pow(age/.32,.78):mod(clock*.55,1),Turf.light(tx,ty),cap(1-age/.060)*(lastWeapon===1?.57:lastWeapon===2?.76:.68));Turf.foreground(g,tx,ty)};
  if(p.y<ty){paintA();paintB()}else{paintB();paintA()}
  actionFx(g,p);

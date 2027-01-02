@@ -209,7 +209,7 @@ const EtherRanges=(()=>{
    if(s.id==='ram'){
      const live=t>=s.start,tone=live?red:v.locked?yellow:white;
      const a=v.angle,left=s.drive-v.travel;
-     const r=Quarry.pillars.length?Quarry.trace(v,a,left).length:left;
+     const r=Quarry.trace(v,a,left).length;
      const q=point(v,a,r),u=ease(t/.12);
      if(live)stroke(red,circle(v,s.radius),.89,1.28);
      let edges='';
@@ -322,7 +322,7 @@ const EtherRanges=(()=>{
    c.globalAlpha=live?1-ease((age-4)/3):.85;
    c.lineJoin='round';c.lineCap='round';
    c.save();c.translate(origin.x,origin.y);c.scale(1,depth);
-   for(const stone of live?last.stones:Quarry.pillars)if(live||stone.hp&&stone.height)clipCover(c,origin,stone);
+   for(const stone of live?last.stones:Quarry.solids)if(live||stone.hp&&stone.height)clipCover(c,origin,stone);
    c.rotate(origin.d*pi/4);
    function outline(large,color){
      const {reach,corner,halfAt,arcAngle}=meleeBounds(shape,range,large);

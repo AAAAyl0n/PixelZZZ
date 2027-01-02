@@ -4,9 +4,50 @@ const Quarry=(()=>{
  // Offsets from the player's spawn and rise order. The clear charge lane works
  // when a wave starts on either side of the open field.
  const layout=[[-367,-161,3],[165,-191,2],[93,220,1],[-229,0,0],[429,4,4]];
- let pillars=[],active=false,bursts=[];
+ let pillars=[],active=false,bursts=[],nearby,combined,spawn;
+ function scenery(origin){
+   if(typeof Stream==='undefined'||!Stream.enabled)return null;
+   const p=origin||hero;
+   return Stream.obstacles(p.x,p.y)
+ }
+ // Stream caches each neighbourhood. Keep references to the live stones
+ // so that rising, broken and newly exposed cover agree on the same tick.
+ function solids(){
+   const fixed=scenery();
+   if(!fixed?.length)return pillars;
+   if(!pillars.length)return fixed;
+   if(nearby!==fixed){nearby=fixed;combined=pillars.concat(fixed)}
+   return combined
+ }
+ function fitPillars(origin,side,fixed){
+   // Keep the charge lane and both spawn points clear when the wave starts
+   // beside a tree or boulder. Try the nearest open ring, facing out first.
+   const second={x:origin.x-150*side,y:origin.y+121};
+   for(const p of pillars){
+     const fits=q=>{
+       const front=(q.x-origin.x)*side;
+       if((front>-90&&front<355&&Math.abs(q.y-origin.y)<72)||dist(q,second)<84)return false;
+       // Allow a heavy to pass between stones.
+       const close=o=>o!==p&&dist(o,q)<o.radius+p.radius+72;
+       return !fixed.some(close)&&!pillars.some(close)
+     };
+     if(fits(p))continue;
+     const start=Math.atan2((p.y-origin.y)/depth,p.x-origin.x);
+     search:for(let r=48;r<=480;r+=48)for(let i=0;i<16;i++){
+       const q=point(p,start+i*Math.PI/8,r);
+       if(fits(q)){Object.assign(p,q);break search}
+     }
+   }
+ }
+ function fitStream(){
+   if(!spawn||spawn.fitted)return;
+   const fixed=scenery(spawn);
+   if(!fixed?.length)return;
+   fitPillars(spawn,spawn.side,fixed);
+   spawn.fitted=true
+ }
  function reset(on,origin,side=1,emerge=false){
-   active=on;bursts=[];
+   active=on;bursts=[];nearby=combined=null;
    pillars=on?layout.map(([dx,dy,order],id)=>{
      const x=origin.x+side*dx,y=origin.y+dy;
      const {radius,height}=PillarArt.dimensions(id);
@@ -14,10 +55,12 @@ const Quarry=(()=>{
      // also spreads five mesh and shadow builds across separate frames.
      const rise=emerge?{time:-order*.045,u:0,height}:null;
      return {x,y,id,radius,height:rise?0:height,rise,hp:6,maxHp:6,flash:0,age:0,angle:0,stone:true}
-   }):[]
+   }):[];
+   spawn=on?{x:origin.x,y:origin.y,side,fitted:false}:null;
+   fitStream()
  }
  function damage(p,n,angle){
-   if(!p.hp)return;
+   if(!p.hp||p.scenery)return;
    p.hp=Math.max(0,p.hp-n);p.flash=1;p.angle=angle;
    if(!p.hp)sound('stoneFall',p.x);
    else sound('stoneChip',p.x,1.06-.025*p.hp,n===1?.65:1)
@@ -30,36 +73,44 @@ const Quarry=(()=>{
    return Math.max(0,along-Math.sqrt(Math.max(0,r*r-side*side)))
  }
  const bodyRadius=v=>v===hero?19:v.form==='heavy'?35:26;
- function trace(v,angle,length,size=bodyRadius(v)){
+ function trace(v,angle,length,size=bodyRadius(v),objects=solids()){
    const c=Math.cos(angle),b=Math.sin(angle);
    let stop=Infinity,stone=null;
-   for(const p of pillars)if(p.hp&&(v.lift||0)<p.height){
+   for(const p of objects)if(p.hp&&(v.lift||0)<p.height){
      const t=entry(v,p,c,b,size+p.radius);
      if(t<stop){stop=t;stone=p}
    }
    return {length:Math.max(0,Math.min(length,stop)),blocked:stop<=length,stone:stop<=length?stone:null}
  }
  function constrain(v){
-   if(!pillars.length)return;
+   const objects=solids();
+   if(!objects.length)return;
    const radius=bodyRadius(v);
-   for(const p of pillars)if(p.hp&&(v.lift||0)<p.height){
-     const d=dist(v,p),size=p.radius+radius;
-     if(d<size){
-       const a=d>1e-6?Math.atan2((v.y-p.y)/depth,v.x-p.x):Math.PI;
-       Object.assign(v,point(p,a,size))
+   // A cluster of rocks can have several touching discs. Resolve neighbours
+   // again after a push, with a small bound on work in tight corners.
+   for(let pass=0;pass<3;pass++){
+     let moved=false;
+     for(const p of objects)if(p.hp&&(v.lift||0)<p.height){
+       const dx=v.x-p.x,dy=(v.y-p.y)/depth,size=p.radius+radius,d2=dx*dx+dy*dy;
+       if(d2<size*size-1e-7){
+         const a=d2>1e-12?Math.atan2(dy,dx):Math.PI;
+         Object.assign(v,point(p,a,size));moved=true
+       }
      }
+     if(!moved)break
    }
  }
  // Test the entire segment before applying a dodge. Actors are intentionally
  // absent from this sweep, so the dash still passes through opponents.
  function dash(a,from){
-   if(!pillars.length)return;
+   const objects=solids();
+   if(!objects.length)return;
    const {x,y}=delta(from,a),len=Math.hypot(x,y);
    if(!len)return;
-   const angle=Math.atan2(y,x),path=trace(from,angle,len,bodyRadius(a));
+   const angle=Math.atan2(y,x),path=trace(from,angle,len,bodyRadius(a),objects);
    if(path.stone)Object.assign(a,point(from,angle,path.length))
  }
- function obstructed(a,p,objects=pillars,size=0){
+ function obstructed(a,p,objects=solids(),size=0){
    if(!objects.length)return false;
    const d=delta(a,p),r=Math.hypot(d.x,d.y);
    return r>0&&objects.some(q=>q.hp&&q.height&&q!==p&&entry(a,q,d.x/r,d.y/r,q.radius+size)<r)
@@ -67,14 +118,19 @@ const Quarry=(()=>{
  // Pick a tangent on the same side until the waypoint is clear. Keep
  // attacking through cover a deliberate option for the shoulder rush.
  function steer(v,q){
-   if(!pillars.length)return q;
+   const objects=solids();
+   if(!objects.length)return q;
    const d=delta(v,q),r=Math.hypot(d.x,d.y);
    if(r<1)return q;
    const a=Math.atan2(d.y,d.x),size=bodyRadius(v)+1;
-   const p=trace(v,a,r,size).stone;
+   const p=trace(v,a,r,size,objects).stone;
    if(!p){v.detour=null;return q}
    if(v.detour?.stone!==p){
-     const side=Math.sign(Math.cos(a)*(v.y-p.y)/depth-Math.sin(a)*(v.x-p.x))||1;
+     // Carry the chosen side across adjoining rocks. Recalculating
+     // at each join can trap a pursuer between two opposing tangents.
+     const prev=v.detour?.stone;
+     const linked=(p.scenery||prev?.scenery)&&prev?.hp&&dist(prev,p)<prev.radius+p.radius+2*size;
+     const side=linked?v.detour.side:Math.sign(Math.cos(a)*(v.y-p.y)/depth-Math.sin(a)*(v.x-p.x))||1;
      v.detour={stone:p,side}
    }
    const angle=Math.atan2((p.y-v.y)/depth,p.x-v.x);
@@ -162,6 +218,6 @@ const Quarry=(()=>{
    }})
  }
  return {get pillars(){return pillars},get active(){return active},get bursts(){return bursts},
-   get solids(){return pillars},
-   bodyRadius,reset,damage,entry,trace,constrain,obstructed,dash,steer,slash,smash,iron,tick,collapse,ground,actors}
+   get solids(){return solids()},
+   bodyRadius,fitStream,reset,damage,entry,trace,constrain,obstructed,dash,steer,slash,smash,iron,tick,collapse,ground,actors}
 })();
