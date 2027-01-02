@@ -76,11 +76,12 @@ function streamBlades(){
    const rgb=base[i],r=rgb&255,g=rgb>>8&255,b=rgb>>16&255;
    const h=sun[i]/255;
    const len=height[k]=min(stride,max(3,floor(meadow.height[k]*(.5+.68*d))));
-   // Keep neighbouring blades in the same two tones. Movement and the
-   // silhouette of each clump supply the detail instead of tip noise.
+   // Follow the light at the root up to the blade's shoulder. The tip
+   // borrows some ground colour where the blade crosses into shade.
    for(let z=0;z<len;z++){
-     const v=z<len*.43?-7:6+8*h;
-     col[k*stride+z]=pack(r+v,g+v,b+v*.68)
+     const t=z/(len-1),v=-6+(11+6*h)*smooth(t);
+     const under=base[index(bx[k],floor(k/count)-z)],f=.32*t;
+     col[k*stride+z]=pack(mix(r,under&255,f)+v,mix(g,under>>8&255,f)+v,mix(b,under>>16&255,f)+v*.7)
    }
  }
  return {base,sun,height,col,stride}

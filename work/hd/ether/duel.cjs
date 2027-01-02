@@ -140,7 +140,7 @@ module.exports=html=>{
      if(fx)EtherFX.draw(g,v.v,false);
      const visible=Rival.draw(g,v.x,v.y-v.lift,...v.pose,Turf.light(v.x,v.y),v.flash,v.variant,v.motion,v.reaction,true,v.prepared);
      if(fx)EtherFX.draw(g,v.v,true,visible);
-     if(!v.lift&&Stream.enabled)Stream.wake(g,v.x,v.y,clock,v.v.form==='heavy');
+     if(!v.lift&&Stream.enabled)Stream.wake(g,v.x,v.y,clock,v.v.form==='heavy',v.v.slot==null?foe:v.v);
      if(!v.lift)Turf.foreground(g,v.x,v.y)
    })})
  }

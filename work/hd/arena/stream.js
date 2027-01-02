@@ -136,9 +136,15 @@ const Stream=(()=>{
      const x=snap(l+w/2+local(o.x-l-w/2)+cos(t*.88+o.i)*7);
      const y=snap(top+h/2+local(o.y-top-h/2)+sin(t*.92+o.i)*3);
      if(x<l-18||x>l+w+18||y<top-12||y>top+h+12)continue;
-     g.fillStyle='#e4ffef';g.globalAlpha=f*f*(o.i%3?.65:.92);
+     const k=at(x,y);
+     if(!atlas.water[k])continue;
+     // Keep the bright centre of a glint only in the sunlit current.
+     const strength=f*f*(.18+.66*atlas.light[k]/255);
+     g.fillStyle='#c4f2df';g.globalAlpha=strength*.72;
      if(o.i%7===1&&f>.82){
-       g.fillRect(x-2*S,y,5*S,S);g.fillRect(x,y-S,S,3*S)
+       g.globalAlpha=strength*.46*ease((f-.82)/.18);
+       g.fillRect(x-2*S,y,5*S,S);g.fillRect(x,y-S,S,3*S);
+       g.globalAlpha=strength*.8;g.fillRect(x,y,S,S)
      }else g.fillRect(x,y,S*(1+o.i%3),S)
    }
    for(const o of fish){
@@ -183,7 +189,9 @@ const Stream=(()=>{
    prepare();
    let i=0,j=0;
    for(const o of objects){
-     const half=o.width*.5;
+     // A gust can take the ears beyond the standing clump. Cull using
+     // their full reach without enlarging the character occlusion mask.
+     const half=o.width*.5+(o.kind==='reed'?12*S:0);
      for(let x=o.x+size*ceil((l-half-o.x)/size);x<l+w+half;x+=size){
        for(let y=o.y+size*ceil((top-48-o.y)/size);y<top+h+o.height;y+=size){
          const v=o.wet?(below[j++]??={}):(visible[i++]??={});
@@ -197,12 +205,14 @@ const Stream=(()=>{
      g.globalAlpha=.87-.27*atlas.water[at(x,y)]/255;
      o.draw(g,x,y,t)
    }
-   g.globalAlpha=1;surface(g,l,top,w,h,t);splashes(g,p,t);
+   g.globalAlpha=1;surface(g,l,top,w,h,t);
+   StreamPressure.surface(g,visible,atlas.water);
+   splashes(g,p,t);
    // Reeds hanging over the water leave a short broken reflection.
-   for(const {o,x,y} of visible){
+   for(const {o,x,y,bend,press} of visible){
      if(o.kind!=='reed'||!atlas.water[at(x,y+12)])continue;
-     g.save();g.globalAlpha=.13;g.translate(x,y);g.scale(1,-.58);
-     o.draw(g,0,0,t);
+     g.save();g.globalAlpha=.13;g.translate(0,y);g.scale(1,-.58);g.translate(0,-y);
+     o.draw(g,x,y,t,bend,press);
      g.restore()
    }
    g.restore()
@@ -221,7 +231,7 @@ const Stream=(()=>{
      list.push({y,draw(){
        g.save();g.imageSmoothingEnabled=false;
        if(mask)g.globalAlpha*=1-mask*.78;
-       o.draw(g,x,y,t);g.restore()
+       o.draw(g,x,y,t,v.bend,v.press);g.restore()
      }})
    }
  }
@@ -234,28 +244,54 @@ const Stream=(()=>{
    const rows=min(B,47),width=source.width;
    for(let i=0;i<rows;i+=2){
      if(!atlas.water[at(x,y+i*S)])break;
-     const offset=round(.48*sin(i*.51+t*3.4)+sin(i*.93-t*2)*i/26);
+     let offset=round(.48*sin(i*.51+t*3.4)+sin(i*.93-t*2)*i/26),row=B-i-2;
+     if(StreamPressure.active){
+       const shift=StreamPressure.offset(x,y+i*S);
+       offset+=round(shift.bend*3);
+       row=min(B-2,max(0,row+round(shift.press*2)))
+     }
      g.globalAlpha=(.43-i*.004)*(.89+.105*sin(t*2+i));
-     g.drawImage(source,0,B-i-2,width,2,-O*unit+offset*S,-(i+2)*S,width*unit,2*S)
+     g.drawImage(source,0,row,width,2,-O*unit+offset*S,-(i+2)*S,width*unit,2*S)
    }
    g.restore()
  }
- function wake(g,x,y,t,heavy=false){
-   if(!atlas?.water[at(x,y)])return;
-   g.save();g.fillStyle='#bdf5e9';
-   const r=heavy?13:8;
-   for(let j=0;j<2;j++){
-     const a=(t*.92+j*.5+x*.005)%1;
+ // Track each fighter's actual foot displacement so that a stationary
+ // pose (including an attack in place) leaves only a faint meniscus.
+ let feet=new WeakMap();
+ function wake(g,x,y,t,heavy=false,actor=hero){
+   if(!atlas?.water[at(x,y)]){feet.delete(actor);return}
+   let foot=feet.get(actor);
+   if(!foot){
+     foot={x,y,t,motion:0};
+     feet.set(actor,foot)
+   }
+   const dt=t-foot.t,d=Math.hypot(x-foot.x,y-foot.y);
+   if(dt<0||dt>.3||d>100)foot.motion=0;
+   else if(dt>0)foot.motion=max(ease(d/(dt*145)),foot.motion*Math.exp(-dt*9));
+   foot.x=x;foot.y=y;foot.t=t;
+   const m=foot.motion,r=heavy?12:7,opacity=g.globalAlpha;
+   g.save();g.fillStyle='#b5e4d9';
+   for(let j=0;j<(m>.05?2:1);j++){
+     const a=t*.79+j*.5+x*.005;
+     const u=a-floor(a);
+     const intensity=(j?m*.49:.133+.51*m)*ease(u/.18)*(1-ease((u-.23)/.77));
      for(let i=0;i<28;i++){
-       const u=i*Math.PI/14;
-       g.globalAlpha=(1-a)*(.5+.45*sin(3*u+t*5));
-       const X=snap(x+cos(u)*(r+a*8)*S),Y=snap(y+sin(u)*(r*.5+a*3)*S);
-       if(atlas.water[at(X,Y)])g.fillRect(X-S,Y,3*S,S)
+       const angle=i*Math.PI/14,glint=sin(angle*3+t*2.25);
+       if(glint<.18-m*.55)continue;
+       const span=r+u*(3+m*6);
+       let X=snap(x+cos(angle)*span*S),Y=snap(y+sin(angle)*span*.46*S);
+       if(StreamPressure.active){
+         const shift=StreamPressure.offset(X,Y);
+         X+=round(shift.bend*2)*S;Y+=round(shift.press*1.5)*S
+       }
+       g.globalAlpha=opacity*intensity*(.52+.48*glint);
+       if(atlas.water[at(X,Y)])g.fillRect(X,Y,S,S)
      }
    }
-   g.fillStyle='#a9ede4';g.globalAlpha=.53;
-   g.fillRect(snap(x)-5*S,snap(y),9*S,S);
-   g.fillRect(snap(x)-3*S,snap(y)+S,7*S,S);g.restore()
+   g.globalAlpha=opacity*(.10+.26*m);
+   g.fillRect(snap(x)-4*S,snap(y),3*S,S);
+   g.fillRect(snap(x)+S,snap(y),3*S,S);
+   g.restore()
  }
  function mount(){
    const buttons=[$('biome'),$('phoneBiome')];
@@ -268,7 +304,7 @@ const Stream=(()=>{
      }
    }
    function swap(){
-     enabled=!enabled;trail.length=0;lastStep=-1;
+     enabled=!enabled;trail.length=0;lastStep=-1;feet=new WeakMap();
      if(enabled){
        prepare();
        Quarry.fitStream();

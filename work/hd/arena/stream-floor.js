@@ -98,7 +98,10 @@ const StreamFloor=(()=>{
      const shaft=limit(1-abs(beam)/384),breaks=.1*a+.078*b+.052*c+.018*d;
      const sun=limit(.32+.32*court+.36*shaft*shaft+breaks+.056*sin(6*PI*beam/1024)-.09*abs(Y)/670);
      const tex=.009*d;
-     const normal=(diffuse[k]-.73)*.17;
+     // Balance neighbouring face normals before shading. Keep the water
+     // boundary and the elevations used for placement at full resolution.
+     const nearby=diffuse[index(i-1,j)]+diffuse[index(i+1,j)]+diffuse[index(i,j-1)]+diffuse[index(i,j+1)];
+     const normal=((4*diffuse[k]+nearby)/8-.73)*.17;
      let h=limit(sun+normal+.5*tex),color;
      if(z<0){
        // Transparent water at z=0. Deeper parts absorb more of the bed
@@ -108,8 +111,11 @@ const StreamFloor=(()=>{
        const pool=limit(1-abs(local(x-400+116*sin(Y*PI/1024)))/420);
        h=limit(.70*sun+.145*pool+.09*shallow+.11*a+.055*b+.027*c+.32*tex+.013*ripple+normal*.18);
        color=stream(h);
-       if(edge>0)color=paint(color,clay(sun*.58),edge*.61);
-       if(z>-.6&&d>.21)color=paint(color,0xffd2e5dd,.15+.36*sun);
+       if(edge>0){
+         color=paint(color,clay(sun*.71),edge*.72);
+         const rim=smooth(1+z/1.9)*smooth((d-.08)/.42);
+         if(rim)color=paint(color,0xffd2e5dd,rim*(.09+.21*sun))
+       }
        water[k]=max(1,round(-z*6))
      }else{
        const cover=smooth((z-1.4+4*c+2*d)/11);

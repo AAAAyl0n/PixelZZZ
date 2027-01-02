@@ -21,19 +21,25 @@ const StreamReeds=(()=>{
    ['....332','...2...2','..3..33.1','.22.2..2','.122','112.32','01.2..2','02']
  ];
  const heights=[36,29,25,38,31,35,26,40,32,28,39,33];
+ // The central five frames retain the wind cycle. A force pointing
+ // into the screen needs more foreshortening and fewer lateral poses.
+ const radius=[6,4,3,2],centers=[];
+ let frames=0;
+ for(const n of radius){centers.push(frames+n);frames+=2*n+1}
  function build(seed,light){
    let state=37619+seed*957;
    const random=()=>((state=Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
    const rnd=n=>floor(random()*n);
    const count=4+seed%3,spread=8+rnd(2),lean=seed%2?-1:1;
-   const h=heights[seed],half=spread+14,w=2*half;
+   const h=heights[seed],rest=spread+14,half=rest+3,w=2*half;
+   const anchors=new Uint8Array(frames);
    const canvas=document.createElement('canvas');
-   canvas.width=w*5;canvas.height=h;
+   canvas.width=w*frames;canvas.height=h;
    const ctx=canvas.getContext('2d');
    const [root,tip,silk]=shades[light>>1].map((c,i)=>light%2?mix(c,shades[1+(light>>1)][i],.5):c);
    const straw=mix(tip,silk,.4);
    const glint=mix(silk,[255,249,205],.06);
-   const ramp=end=>Array.from({length:4},(_,i)=>rgba(mix(root,end,i/3),0));
+   const ramp=end=>Array.from({length:17},(_,i)=>rgba(mix(root,end,i/16),0));
    const leafColor=ramp(tip),stemColor=ramp(straw);
    const blades=[],stems=[];
    for(let i=0;i<14;i++){
@@ -50,52 +56,82 @@ const StreamReeds=(()=>{
      const y=h-1-rnd(3),length=y-top-rows.length+1;
      const tone=.65+random()*.35;
      const exposed=i%3!==1;
-     const color=[rgba(straw),rgba(mix(tip,silk,exposed?.55:.25),239),
-       rgba(exposed?silk:mix(tip,silk,.58),exposed?255:213),rgba(exposed?glint:silk)];
-     stems.push({x,y,length,dx,d,rows,tone,color})
+     // Shade along the arch of the ear. The underside next to the stalk
+     // stays near its colour, the sunlit crest keeps the pale silk.
+     const neck=mix(root,straw,tone);
+     const crest=exposed?glint:mix(tip,silk,.74);
+     const colors=rows.map((row,j)=>{
+       const high=1-j/(rows.length-1);
+       return Array.from(row,ch=>{
+         if(ch==='.')return 0;
+         const u=min(1,high*.72+Number(ch)*.105);
+         const alpha=round((exposed?212:184)+u*31);
+         return rgba(mix(neck,crest,u),alpha)
+       })
+     });
+     stems.push({x,y,length,dx,d,tone,colors})
    }
    const image=ctx.createImageData(w,h),bits=new Uint32Array(image.data.buffer);
    // Bend at the base. The short blades travel less than the tallest ears.
-   function stem({x,y,length,bend,tone},reach){
+   function stem({x,y,length,bend,tone},reach,drop,origin){
      const blade=bend!==undefined;
-     const n=max(length,2*abs(reach));
+     const n=max(length,Math.ceil(2*abs(reach)));
      for(let j=0;j<=n;j++){
        const u=j/n;
-       const px=half+x+round(reach*u*u);
-       const py=y-round(length*u-(blade?bend*u*u*u:0));
-       const t=min(1,u*tone+.07);
+       const px=origin+x+round(reach*u*u);
+       const py=y-round(length*u-drop*u*u-(blade?bend*u*u*u:0));
+       const t=(u*u*(3-2*u)*.94+.06)*tone;
        const a=blade?round(80+u*97):round(150+u*105);
-       const c=(blade?leafColor:stemColor)[round(t*3)]|(a<<24);
+       const c=(blade?leafColor:stemColor)[round(t*16)]|(a<<24);
        const k=py*w+px;
        if(!bits[k]||!blade||(bits[k]>>>24)<a)bits[k]=c;
-       if(blade&&u>.1&&u<.65&&!bits[k+1])bits[k+1]=leafColor[round(t*2)]|(88<<24)
+       if(blade&&u>.1&&u<.65&&!bits[k+1])bits[k+1]=leafColor[round(t*10)]|(88<<24)
      }
    }
-   for(let pose=0;pose<5;pose++){
+   for(let p=0;p<radius.length;p++)for(let side=-radius[p];side<=radius[p];side++){
      bits.fill(0);
-     const wind=pose-2;
-     for(const b of blades)stem(b,b.dx+wind*.5);
-     for(const s of stems){
-       s.reach=s.dx+round(wind*min(1,s.length/18));
-       stem(s,s.reach)
+     const pose=centers[p]+side,wind=p?0:min(2,max(-2,side));
+     const f=(side-wind)/4,press=p/3,sink=.22*f*f+.4*press;
+     // Offset the tile instead of reserving blank space for both
+     // directions. The same ground pixel remains the anchor in every pose.
+     const origin=anchors[pose]=half-round(f*h*.24);
+     for(const b of blades){
+       const reach=b.dx+wind*.5+f*b.length*.39;
+       stem(b,reach,sink*(b.length-b.bend),origin)
      }
-     for(const {x,y,reach,d,length,rows,color} of stems){
-       const u=half+x+reach,v=y-length-rows.length+1;
-       for(let j=0;j<rows.length;j++){
-         const row=rows[j];
-         for(let i=0;i<row.length;i++){
-           if(row[i]!=='.')bits[(v+j)*w+u+i*d]=color[row[i]]
+     for(const s of stems){
+       s.reach=s.dx+round(wind*min(1,s.length/18))+round(f*s.length*.47);
+       s.drop=round(s.length*sink);
+       stem(s,s.reach,s.drop,origin)
+     }
+     // Three integer shears pivot the seed head about its neck without
+     // filtering the pixel art or punching gaps in the arch.
+     for(const {x,y,reach,d,length,drop,colors} of stems){
+       const u=origin+x+reach,v=y-length+drop;
+       for(let j=0;j<colors.length;j++){
+         const row=colors[j],dy=colors.length-1-j;
+         for(let i=0;i<row.length;i++)if(row[i]){
+           const a=i*d+round(.33*f*dy),b=dy-round(.6*f*a);
+           const px=u+a+round(.33*f*b),py=v-round(b*(1-.3*press));
+           bits[py*w+px]=row[i]
          }
        }
      }
      ctx.putImageData(image,w*pose,0)
    }
-   function draw(g,x,y,t=0){
+   function draw(g,x,y,t=0,bend=0,press=0){
      const phase=x*.008-y*.013;
-     const pose=2+round(1.4*sin(1.75*t-phase)+.55*sin(3.1*t-phase+seed*2));
-     g.drawImage(canvas,w*pose,0,w,h,x-half*S,y-h*S,w*S,h*S)
+     const wind=1.4*sin(1.75*t-phase)+.55*sin(3.1*t-phase+seed*2);
+     let pose=centers[0]+round(wind);
+     if(bend||press){
+       const p=min(3,max(0,round(press*3))),r=radius[p];
+       // Ease through the wind poses before the larger sideways bend.
+       const drift=p?wind*.18:wind*max(0,1-5*abs(bend))+min(2,max(-2,bend*10));
+       pose=centers[p]+min(r,max(-r,round(4*bend+drift)))
+     }
+     g.drawImage(canvas,w*pose,0,w,h,x-anchors[pose]*S,y-h*S,w*S,h*S)
    }
-   return {width:w*S,height:h*S,draw}
+   return {width:2*rest*S,height:h*S,draw}
  }
  function make(seed,light){
    return sheets[seed*5+light]??=build(seed,light)

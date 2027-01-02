@@ -32,18 +32,16 @@ const StreamRocks=(()=>{
    const channel=k=>Math.round((a>>k&255)*(1-t)+(b>>k&255)*t);
    return channel(16)<<16|channel(8)<<8|channel(0)
  }
+ const clamp=t=>Math.max(0,Math.min(1,t));
+ const facet=[0,-.85,-.58,-.3,0,.36,.66,1];
  function paint(seed,light,wet){
    const [a,b,c,d,e,f,g,h,l,m,r,patch]=profiles[seed],w=e[0]+1,n=g[1]+1;
    const tile=document.createElement('canvas');
    tile.width=w;tile.height=n;
    const ctx=tile.getContext('2d'),image=ctx.createImageData(w,n);
-   const tones=new Uint8Array(w*n),top=new Uint8Array(w*n);
+   const tones=new Uint8Array(w*n),foot=new Uint8Array(w);
    const ramps=wet?submerged:dry,k=light>>1;
    const [shade,middle,sun,lichen,moss,gleam]=ramps[k].map((v,i)=>light%2?mix(v,ramps[k+1][i],.5):v);
-   const colors=[0,shade,mix(shade,middle,.32),mix(shade,middle,.65),middle,
-     mix(middle,sun,.37),mix(middle,sun,.68),sun,gleam,lichen,mix(lichen,moss,.6),moss];
-   let state=973+17761*seed;
-   function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
    function line(t,[x,y],[u,v]){
      const steps=Math.max(1,Math.abs(u-x),Math.abs(v-y));
      for(let i=0;i<=steps;i++)tones[Math.round(y+(v-y)*i/steps)*w+Math.round(x+(u-x)*i/steps)]=t
@@ -89,26 +87,35 @@ const StreamRocks=(()=>{
      // Round off unsupported tips at the joints between two facets.
      const adjacent=!!(x&&tones[i-1])+!!(x<w-1&&tones[i+1])+!!tones[i-w]+!!tones[i+w];
      if(adjacent<2){tones[i]=0;continue}
-     if(t>=5)top[i]=1;
-     if(!tones[i+w]&&t<5)tones[i]=1;
-     else if(t>1&&t<7&&random()<.067)tones[i]+=random()<.5?-1:1
+     foot[x]=y
    }
-   if(!wet){
-     // Small overlapping lobes keep the moss on the upper surfaces.
-     const [px,py]=patch;
-     for(let j=0;j<w/4;j++){
-       const x=px+Math.round((random()-.5)*w*.35),y=py+Math.round((random()-.5)*n*.2);
-       const r=j===0||random()>.6?2:1;
-       for(let dy=-1;dy<=1;dy++)for(let dx=-r;dx<=r;dx++){
-         const i=(y+dy)*w+x+dx;
-         if(top[i]&&Math.abs(dx)+Math.abs(dy)<=r&&random()>.17)tones[i]=dy<0?11:dx>0||dy>0?9:10
+   // Vary the light over each plane, following the ridge l–m–r. The
+   // rounded crown matters more than the fracture underwater.
+   const [px,py]=patch,lean=seed%2?.35:-.35;
+   for(let x=0;x<w;x++){
+     const [start,end]=x<m[0]?[l,m]:[m,r];
+     const ridge=start[1]+(end[1]-start[1])*clamp((x-start[0])/(end[0]-start[0]));
+     const u=x/(w-1)-.38;
+     for(let y=0;y<=foot[x];y++){
+       const i=y*w+x,t=tones[i];
+       if(!t)continue;
+       const v=y/(n-1)-.15,crown=.92-2.15*u*u-2.35*v*v;
+       const slope=(ridge-y)/n,ledge=clamp(.5+slope*2.4)*2-1;
+       const value=wet?.54*crown+.19*ledge+.27*facet[t]:.39*crown+.25*ledge+.36*facet[t];
+       const contact=.22*clamp(1-(foot[x]-y)/(n*.30));
+       const tone=Math.round((value-contact-.06)*8)/8;
+       let color=tone<0?mix(middle,shade,clamp(-tone)):mix(middle,sun,clamp(tone));
+       if(!wet){
+         // A single connected cushion with a lit lip and receding sides.
+         const dx=(x-px)/(.21*w),dy=(y-py)/(.24*n)+lean*dx;
+         const cover=Math.max(1-1.5*dx*dx-dy*dy,.78-3*(dx-.78)**2-2*(dy+.38)**2);
+         const amount=.82*clamp(cover*1.45)*clamp(slope*5);
+         if(light>=2)color=mix(color,gleam,.4*clamp((tone-.78)*6));
+         if(amount>0)color=mix(color,mix(lichen,moss,clamp(.74-.42*dy-.19*dx)),amount)
        }
+       const j=i*4;
+       image.data[j]=color>>16;image.data[j+1]=color>>8&255;image.data[j+2]=color&255;image.data[j+3]=255
      }
-     if(light>=2)for(let i=0;i<tones.length;i++)if(tones[i]===7&&random()<.24)tones[i]=8
-   }
-   for(let i=0;i<tones.length;i++)if(tones[i]){
-     const c=colors[tones[i]],j=i*4;
-     image.data[j]=c>>16;image.data[j+1]=c>>8&255;image.data[j+2]=c&255;image.data[j+3]=255
    }
    ctx.putImageData(image,0,0);
    const width=w*S,height=n*S,offset=(w>>1)*S;

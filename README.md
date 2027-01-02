@@ -8,13 +8,15 @@
 
 [试玩浅溪](https://aaaayl0n.github.io/PixelZZZ/?scene=stream) · [返回原野草地](https://aaaayl0n.github.io/PixelZZZ/?scene=meadow)
 
-桌面端点击视距旁的场景名，手机端在横屏选角页下方切换。浅溪可以涉水，闪步会留下水花。树干和岸边的大石头可以挡住冲刺和子弹。切换场景会保留战斗进度。
+桌面端点击视距旁的场景名，手机端在横屏选角页下方切换。涉水时脚下的波纹随移动速度变化，停步后逐渐变淡。重击和定向爆破会推开水面，波峰掠过时倒影晃动，芦苇顺着来势弯下再回弹。树干和岸边的大石头可以挡住冲刺和子弹。切换场景会保留战斗进度。
 
 ![芦苇浅溪战斗实景](docs/stream.png)
 
 [预览云杉](docs/stream-spruces.png) · [8 棵云杉的透明图集](docs/stream-spruces-sheet.png)
 
 图集按 4 列 2 行排列，单格 128 × 208 像素。以每格左上角为原点，树根锚点为 (64, 196)。树形与配色来自 [stream-trees.js](work/hd/arena/stream-trees.js)。
+
+[金黄和橘红两棵秋树的透明图集](docs/stream-maples-sheet.png)按左右两格排列，单格 128 × 120 像素，树根锚点为 (64, 111)。叶簇、分枝和色板见 [stream-maples.js](work/hd/arena/stream-maples.js)。
 
 ## 手机游玩
 
@@ -113,6 +115,7 @@ npm run build
 
 - `npm test` 重新构建游戏，检查内嵌资源和存档键，并对比利运行姿势、枪口与碰撞检查。
 - `npm run test:browser` 使用本机安装的 Google Chrome，在构建完成后离线检查移动、射击、切换角色、战斗模拟、画板与旧存档兼容性。
+- `node work/hd/arena/stream-test.cjs` 检查浅溪视距、遮挡物碰撞和场景切换。`node work/hd/arena/stream-response-test.cjs` 检查波前到达、定向冲击、芦苇复原和停步水纹。命令前加 `BROWSER=webkit` 可使用 WebKit。
 - `node work/hd/arena/attack-stick-test.cjs` 检查移动与瞄准、连招换向、双枪快划及触控中断。`node work/hd/arena/lock-camera-test.cjs` 检查锁定、切换和解除时的镜头过渡。
 - `BROWSER=webkit node work/hd/arena/mobile-wave-bench.cjs` 用 Playwright WebKit 模拟 844×390、三倍像素密度的横屏设备，输出蓄能爆发、跳砸和重锤期间的草地绘制及游戏更新耗时，单位为毫秒。省略 `BROWSER=webkit` 可用 Chrome 复测。
 - `node work/hd/ether/balance-test.cjs --strategy both --runs 100 --hz 60 --seed 20261230` 在重型循环中对比真斗持续追砍和看见提示后转格挡的结果。省略 `--seed` 使用浏览器随机数，加 `--out results.json` 保存逐场记录。

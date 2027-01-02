@@ -39,7 +39,8 @@ const StreamAir=(()=>{
    for(const m of dust){
      const a=m.phase+t*.81,x=snap(cx+local(m.x+51*sin(a*.3)-cx)),y=snap(cy+local(m.y+29*cos(a*.45)-cy));
      if(x<l||x>l+w||y<top||y>top+h)continue;
-     g.fillStyle='#ffe9a6';g.globalAlpha=.42+.37*sin(a*1.6);
+     const sun=Stream.floor.light[StreamFloor.index(floor(x/2),floor(y/2))]/255;
+     g.fillStyle='#f2e3ad';g.globalAlpha=(.31+.27*sin(a*1.6))*(.26+.74*sun);
      g.fillRect(x,y,S,S)
    }
    if(!mask){
