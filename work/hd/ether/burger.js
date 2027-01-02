@@ -85,5 +85,5 @@ const BurgerArt=(()=>{
    stamp(g,c,x,y-105-48*t*(2-t),3.4,c.width/2);
    g.restore()
  }
- return {draw,heal}
+ return {draw,heal,frame:icon.canvas}
 })();

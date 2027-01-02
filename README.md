@@ -88,6 +88,10 @@ npm run build
 
 ## 编辑和备份
 
+打开[场景素材画板](https://aaaayl0n.github.io/PixelZZZ/?scene=stream&library=scene#paint)，或在像素画板左栏选择「场景素材」。按分类查找秋树、云杉、芦苇、蕨类、草丛、野花、岸石、水下岩石、石柱、水面和补给。底部缩略图可以切换同类素材，右侧可以换成草地或浅水背景预览。
+
+画板保留场景素材的原始尺寸。修改同一款素材后，战斗中用到它的地方都会更新。芦苇继续随风和冲击摆动，石柱保留碰撞和破坏效果。按住空格对比原图，点「还原素材」恢复默认。场景素材和角色部件各自保存、撤销和备份。可在对应的「文件」菜单中导出修改记录，或导入、导出同尺寸透明 PNG。
+
 构建时会把[真斗与安比的动作备份](assets/motions.json)打包进离线页面。当前浏览器没有动作存档时，战斗和画板会直接使用这套动作。已有的本机动作存档优先，可在「骨骼动画 → 文件」中导入这份 JSON 切换到工程版本。
 
 [比利和真斗的像素修改](assets/pixels.json)也随页面一起打包。画板和战斗共用这套像素。本机存档只覆盖已编辑的部件。用「像素画板 → 文件 → 导入修改记录」可以重新载入这份 JSON。
@@ -115,6 +119,7 @@ npm run build
 
 - `npm test` 重新构建游戏，检查内嵌资源和存档键，并对比利运行姿势、枪口与碰撞检查。
 - `npm run test:browser` 使用本机安装的 Google Chrome，在构建完成后离线检查移动、射击、切换角色、战斗模拟、画板与旧存档兼容性。
+- `node work/hd/painter/scene-test.cjs` 检查素材切换、像素编辑、文件导入导出、刷新保存、还原和战斗画面。
 - `node work/hd/arena/stream-test.cjs` 检查浅溪视距、遮挡物碰撞和场景切换。`node work/hd/arena/stream-response-test.cjs` 检查波前到达、定向冲击、芦苇复原和停步水纹。命令前加 `BROWSER=webkit` 可使用 WebKit。
 - `node work/hd/arena/attack-stick-test.cjs` 检查移动与瞄准、连招换向、双枪快划及触控中断。`node work/hd/arena/lock-camera-test.cjs` 检查锁定、切换和解除时的镜头过渡。
 - `BROWSER=webkit node work/hd/arena/mobile-wave-bench.cjs` 用 Playwright WebKit 模拟 844×390、三倍像素密度的横屏设备，输出蓄能爆发、跳砸和重锤期间的草地绘制及游戏更新耗时，单位为毫秒。省略 `BROWSER=webkit` 可用 Chrome 复测。

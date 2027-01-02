@@ -155,7 +155,7 @@ const StreamHerbs=(()=>{
        ctx.fillRect(left+x,top+y,1,1)
      }
      const width=w*S,height=h*S;
-     return {width,height,draw(g,x,y){
+     return {width,height,frame:sheet,left,top,w,h,draw(g,x,y){
        g.drawImage(sheet,left,top,w,h,x-(w>>1)*S,y-height,width,height)
      }}
    })

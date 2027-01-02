@@ -119,7 +119,7 @@ const StreamRocks=(()=>{
    }
    ctx.putImageData(image,0,0);
    const width=w*S,height=n*S,offset=(w>>1)*S;
-   return {width,height,draw(g,x,y,t){
+   return {width,height,frame:tile,draw(g,x,y,t){
      if(g.imageSmoothingEnabled)g.imageSmoothingEnabled=false;
      g.drawImage(tile,x-offset,y-height,width,height)
    }}

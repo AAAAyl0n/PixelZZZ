@@ -7,7 +7,7 @@ const Stream=(()=>{
  const clamp=x=>min(1,max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
  const at=(x,y)=>index(floor(x/2),floor(y/2));
  let enabled=['stream','garden'].includes(new URLSearchParams(location.search).get('scene'));
- const objects=[],solids=[],visible=[],below=[],fish=[],sparkles=[],trees=new Map();
+ const objects=[],solids=[],visible=[],below=[],fish=[],sparkles=[];
  let atlas,seed=15702;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
  const rnd=n=>floor(rand()*n);
@@ -25,8 +25,7 @@ const Stream=(()=>{
    const level=round(4*clamp((light-.26)/.74));
    let sprite;
    if(kind==='tree'){
-     if(!trees.has(n))trees.set(n,StreamTrees.make(n));
-     sprite=trees.get(n);
+     sprite=StreamTrees.make(n);
      solids.push({kind,x,y,radius:n<=8?22:32,height:320,hp:1,stone:true,scenery:true});
      shadow(x-68,y+56,sprite.width*.60,149,.76);
      shadow(x,y,72,44,.8)
@@ -128,6 +127,23 @@ const Stream=(()=>{
    }
    return near
  }
+ // The outer column of the fish is its tail. Animate it separately so
+ // the painted silhouette can still turn and swim in both directions.
+ function detail(w,h,paint){
+   const c=document.createElement('canvas');c.width=w;c.height=h;
+   paint(c.getContext('2d'));return c
+ }
+ const minnow=detail(6,4,g=>{
+   g.fillStyle='#dd833a';g.globalAlpha=.94;
+   g.fillRect(1,1,4,2);g.fillRect(3,0,2,2);
+   g.fillStyle='#fbc457';g.fillRect(2,1,2,1);
+   g.globalAlpha=.75;g.fillRect(0,2,1,2)
+ });
+ const glint=detail(5,3,g=>{
+   g.fillStyle='#c4f2df';g.globalAlpha=.46;
+   g.fillRect(0,1,5,1);g.fillRect(2,0,1,3);
+   g.globalAlpha=.8;g.fillRect(2,1,1,1)
+ });
  function surface(g,l,top,w,h,t){
    g.save();
    for(const o of sparkles){
@@ -142,9 +158,8 @@ const Stream=(()=>{
      const strength=f*f*(.18+.66*atlas.light[k]/255);
      g.fillStyle='#c4f2df';g.globalAlpha=strength*.72;
      if(o.i%7===1&&f>.82){
-       g.globalAlpha=strength*.46*ease((f-.82)/.18);
-       g.fillRect(x-2*S,y,5*S,S);g.fillRect(x,y-S,S,3*S);
-       g.globalAlpha=strength*.8;g.fillRect(x,y,S,S)
+       g.globalAlpha=strength*ease((f-.82)/.18);
+       g.drawImage(glint,x-2*S,y-S,5*S,3*S)
      }else g.fillRect(x,y,S*(1+o.i%3),S)
    }
    for(const o of fish){
@@ -153,10 +168,10 @@ const Stream=(()=>{
      if(!atlas.water[at(x,y)])continue;
      const d=cos(a)>0?1:-1,dy=sin(a*1.7)>0?-1:1;
      g.fillStyle='#0c3544';g.globalAlpha=.42;g.fillRect(x-S*2,y+S*2,5*S,2*S);
-     g.fillStyle='#dd833a';g.globalAlpha=.94;
-     g.fillRect(x-2*S,y,4*S,2*S);g.fillRect(x+(d>0?0:-2*S),y+dy*S,2*S,2*S);
-     g.fillStyle='#fbc457';g.fillRect(x-S,y,2*S,S);
-     g.globalAlpha=.75;g.fillRect(x-d*3*S,y-S*dy+round(sin(t*6+o.phase))*S,S,2*S)
+     g.save();g.globalAlpha=1;g.translate(x,y+S);g.scale(d,-dy);
+     g.drawImage(minnow,1,0,5,4,-2*S,-2*S,5*S,4*S);
+     g.drawImage(minnow,0,0,1,4,-3*S,(-2-dy*round(sin(t*6+o.phase)))*S,S,4*S);
+     g.restore()
    }
    g.restore()
  }
@@ -191,7 +206,7 @@ const Stream=(()=>{
    for(const o of objects){
      // A gust can take the ears beyond the standing clump. Cull using
      // their full reach without enlarging the character occlusion mask.
-     const half=o.width*.5+(o.kind==='reed'?12*S:0);
+     const half=o.width*.5+(o.kind==='reed'?.5*o.height+2*S:0);
      for(let x=o.x+size*ceil((l-half-o.x)/size);x<l+w+half;x+=size){
        for(let y=o.y+size*ceil((top-48-o.y)/size);y<top+h+o.height;y+=size){
          const v=o.wet?(below[j++]??={}):(visible[i++]??={});
@@ -323,5 +338,5 @@ const Stream=(()=>{
    }
    label()
  }
- return {mount,obstacles,ground,actors,reflect,wake,get enabled(){return enabled},get floor(){return prepare()}}
+ return {mount,obstacles,ground,actors,reflect,wake,minnow,glint,get enabled(){return enabled},get floor(){return prepare()}}
 })();

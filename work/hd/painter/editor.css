@@ -37,7 +37,16 @@ header{grid-column:var(--heading-start,1)/-1;grid-row:1;align-self:start;height:
 aside{display:flex;flex-direction:column;min-height:0}.pad{padding:16px}#left>.pad{padding:14px 12px 10px}#left>.pad>.row{padding:0 8px}#left .pad b,.library>.row>b{font-weight:500;color:var(--weak);font-size:12px}.pad>.row{justify-content:space-between;min-height:24px}
 #left{overflow:hidden;background:var(--rail);border-right:1px solid var(--edge)}
 #filter,#mSteps{background:#ebebee}
-#filter{margin-top:7px}.pad #filter button{padding-inline:6px}
+#librarySwitch{display:flex;gap:20px;padding:0 8px;border-bottom:1px solid var(--edge)}
+#librarySwitch button{position:relative;height:34px;color:var(--weak);padding:0 1px 6px;border-radius:0}
+#librarySwitch button:hover,#librarySwitch button[aria-pressed=true]{color:var(--ink);background:none}
+#librarySwitch button[aria-pressed=true]{font-weight:600}
+#librarySwitch button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;height:2px;inset-inline:0;background:var(--accent)}
+#left>.pad>#libraryFilter{padding:10px 0 0;gap:6px}
+#filter,#sceneFilter{flex:auto;min-width:0}
+.pad #filter button{padding-inline:3px}
+#partCount{white-space:nowrap;font-size:11px;padding-right:2px}
+#sceneFilter{height:32px;padding:0 8px;border-radius:6px;background:#ebebee;font-size:12px}
 #list{padding:0 12px 12px;flex:auto;overflow:auto}
 #list label{display:block;font-size:12px;font-weight:500;color:var(--weak);padding:12px 8px 4px}
 #list label:first-child{padding-top:0}
@@ -45,6 +54,24 @@ aside{display:flex;flex-direction:column;min-height:0}.pad{padding:16px}#left>.p
 #list button.on,#mMoves button.on{font-weight:600}
 #list button span{overflow:hidden;text-overflow:ellipsis}
 #list canvas{width:24px;height:24px}#list button.edited:after{content:"";margin-left:auto;width:5px;height:5px;background:var(--accent);border-radius:100%}
+:host(.scenery) #list button{height:44px}
+:host(.scenery) #list canvas{width:34px;height:36px;flex:none}
+:host(.scenery) #list button small{font-size:11px;margin-left:auto}
+:host(.scenery) #list button.edited:after{margin-left:0}
+:host(.scenery) #preview{cursor:default}
+:host(.scenery) #mirror,:host(.scenery) #resize{display:none}
+:host(.scenery) #swatches{grid-template-columns:repeat(auto-fill,minmax(23px,1fr));gap:6px}
+#opacityRow{display:flex;align-items:center;gap:8px;font-size:12px;margin:-2px 0 16px;color:var(--weak)}
+#opacity{flex:auto;min-width:0;accent-color:var(--ink);margin:0}
+#opacityValue{min-width:34px;text-align:right}
+#moreSwatches{width:100%;color:var(--weak);font-size:12px;margin-top:8px;background:var(--soft)}
+#variants{display:flex;align-items:center;justify-content:safe center;gap:6px;min-width:0;overflow-x:auto;padding:6px 12px;border-top:1px solid var(--edge)}
+#variants button{position:relative;height:100%;padding:4px 6px;gap:4px;flex:1 0 62px;max-width:100px;min-width:max-content;flex-direction:column;font-size:12px}
+#variants button.on::after{content:"";width:18px;height:2px;position:absolute;bottom:0;background:var(--accent)}
+#variants canvas{width:52px;height:50px;flex:1;min-height:0;max-height:56px}
+@media(max-height:500px){
+ #variants{padding:2px 6px}#variants button{flex-direction:row;gap:4px}#variants canvas{width:28px;height:28px}
+}
 .foot{flex:none;padding:10px 4px;justify-content:space-evenly;border-top:1px solid var(--edge);gap:0}.foot button{font-size:12px;gap:5px;padding:0 4px}.foot svg{width:15px}
 #middle{display:grid;grid-template-rows:52px minmax(0,1fr) 100px;min-width:0;min-height:0}
 #tools{justify-content:safe center;overflow-x:auto;gap:4px;border-bottom:1px solid var(--edge)}

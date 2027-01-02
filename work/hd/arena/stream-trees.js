@@ -22,7 +22,9 @@ const StreamTrees=(()=>{
    [0x15292b,0x1b3434,0x233d3b,0x2e4946,0x395753,0x44635d,0x58746a]
  ].map(palette);
  const bark=palette([0x09171b,0x0d1b1e,0x112122,0x192728,0x22302d]);
+ const cache=[];
  function make(seed=1){
+   if(cache[seed])return cache[seed];
    const spruce=seed<=8;
    const [w,h,depth]=[
      [102,174,0],[116,190,1],[76,139,2],[82,146,0],
@@ -166,7 +168,7 @@ const StreamTrees=(()=>{
      g.drawImage(c,x-ox*S,y-oy*S,w*S,h*S);
      g.restore()
    }
-   return {width:w*S,height:h*S,draw}
+   return cache[seed]={width:w*S,height:h*S,draw,frame:c}
  }
  return {make}
 })();

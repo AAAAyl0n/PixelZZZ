@@ -31,6 +31,7 @@ module.exports=function install(html){
   const pixelData=JSON.stringify(pixels).replace(/</g,'\\u003c');
   const body='<style>'+['editor','motion','motion-curve','motion-joins','motion-blade','compact'].map(id=>read(id+'.css')).join('\n')+'</style>'+read('editor.html')+read('motion.html');
   const editor='\n;(()=>{\n'+read('names.js')+'\n'+read('editor.js')
+    .replace('/*SCENERY*/',()=>read('scenery.js'))
     .replace('/*PROJECT_PIXELS*/null',()=>pixelData)
     .replace('/*VIEW*/',()=>JSON.stringify(body)).replace('/*SIZING*/',()=>read('resize.js')).replace('/*MOTION*/',()=>require('./motion-build.cjs')())+'\n})();\n';
   hook('</script></body>',editor+'</script></body>');

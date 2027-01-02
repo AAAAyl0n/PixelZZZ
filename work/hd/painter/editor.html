@@ -10,7 +10,7 @@
      <button id="projectSave"><i data-g="downfile"></i>导出修改记录 <small>JSON</small></button>
      <button id="projectRead"><i data-g="upfile"></i>导入修改记录</button>
      <hr>
-     <button id="pngSave"><i data-g="pic"></i>导出当前部件 <small>PNG</small></button>
+     <button id="pngSave"><i data-g="pic"></i><span id="pngLabel">导出当前部件</span><small>PNG</small></button>
      <button id="pngRead"><i data-g="upfile"></i>导入同尺寸 PNG</button>
      <hr>
      <button id="resetAll"><i data-g="restore"></i>还原当前角色</button>
@@ -28,14 +28,22 @@
  </div>
 </header>
 <nav id="panes" aria-label="编辑面板">
- <button data-pane="left"><span class="artPane">角色部件</span><span class="motionPane">动作库</span></button>
+ <button data-pane="left"><span class="artPane" id="paneLibrary">角色部件</span><span class="motionPane">动作库</span></button>
  <button data-pane="center"><span class="artPane">画布</span><span class="motionPane">时间轴</span></button>
  <button data-pane="right"><span class="artPane">预览与色板</span><span class="motionPane">姿势参数</span></button>
 </nav>
 <div class="workspace">
  <aside id="left">
-  <div class="pad"><div class="row"><b>角色部件</b><small id="partCount"></small></div>
-   <div class="tabs" id="filter"><button data-list="pose">当前朝向</button><button data-list="all">全部部件</button></div>
+  <div class="pad">
+   <div id="librarySwitch" role="group" aria-label="画板素材类型">
+    <button data-library="hero" aria-pressed="true">角色部件</button>
+    <button data-library="scene" aria-pressed="false">场景素材</button>
+   </div>
+   <div class="row" id="libraryFilter">
+    <div class="tabs" id="filter"><button data-list="pose">当前朝向</button><button data-list="all">全部部件</button></div>
+    <select id="sceneFilter" aria-label="筛选场景素材" hidden><option value="">全部分类</option></select>
+    <small id="partCount"></small>
+   </div>
   </div>
   <div id="list"></div>
   <div class="foot"><button id="restore" title="还原当前部件，可撤销"><i data-g="restore"></i>还原部件</button><button id="compare" title="按住查看当前部件原图（空格）"><i data-g="compare"></i>按住对比</button></div>
@@ -65,17 +73,21 @@
    <div class="bar status"><span id="hint"></span><span id="coord"></span></div>
   </div>
   <div id="dirs" aria-label="角色朝向"></div>
+  <div id="variants" hidden aria-label="同类素材"></div>
  </section>
  <aside id="right">
   <div class="preview pad">
    <div class="row"><b>实时预览</b><select id="weaponPick" title="预览武器"><option>直剑</option><option>双匕</option><option>弯刀</option></select><button id="scene" title="切换预览底色"><i data-g="bg"></i></button></div>
    <canvas id="preview" width="480" height="400" title="点击角色选取部件"></canvas>
    <div class="tabs" id="acts"><button data-act="idle">站立</button><button data-act="walk">走路</button><button data-act="run">跑步</button><button data-act="attack">攻击</button></div>
+   <div class="tabs" id="habitat" hidden><button data-bg="plain">单体</button><button data-bg="land">草地</button><button data-bg="water">浅水</button></div>
   </div>
   <div class="palette pad">
-   <div class="row"><b>部件色板</b><small id="count"></small></div>
+   <div class="row"><b id="paletteTitle">部件色板</b><small id="count"></small></div>
    <div class="colorRow"><label id="well" title="选择颜色"><input type="color" id="picker"></label><div class="field"># <input id="hex" maxlength="7" aria-label="十六进制颜色" autocomplete="off" spellcheck="false"></div><button id="clearColor" title="透明色 · 橡皮擦"><span></span></button></div>
+   <label id="opacityRow" hidden>不透明度<input id="opacity" type="range" min="1" max="255" value="255"><span id="opacityValue">100%</span></label>
    <div id="swatches"></div>
+   <button id="moreSwatches" hidden></button>
   </div>
   <div class="reference pad" id="reference">
    <div class="row"><b>头部参考</b><select id="refHero" aria-label="叠加同朝向的头部参考"><option value="">不叠加</option></select></div>

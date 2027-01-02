@@ -221,10 +221,30 @@ const PillarArt=(()=>{
    }
    return [r+tint,g+tint,b+tint]
  }
- function tile(p,damage){
-   const mesh=model(p.id),fall=!p.hp,w=fall?96:36,h=fall?96:64;
-   const cx=w>>1,cy=fall?60:52;
-   const baseLight=Turf.light(p.x,p.y);
+ // Paint against one fixed projection in even light. Keep the original
+ // pixels separate from the editable canvas so undo can restore the mesh.
+ const width=36,height=64,anchor=52,originals=[],edits=[];
+ function frame(id){
+   return tile({id,hp:6},0,true).image
+ }
+ function apply(id,pixels){
+   if(pixels.size&&!originals[id])frame(id);
+   edits[id]=pixels.size?new Map(pixels):null
+ }
+ // The difference between the live surface and the neutral sample carries
+ // lighting and cracks through the painted layer. Editor colours are ARGB;
+ // the canvas buffer stores RGBA bytes in little-endian order.
+ function painted(argb,original,live){
+   if(!argb)return 0;
+   const channel=shift=>cap((argb>>(16-shift)&255)+(live>>shift&255)-(original>>shift&255),0,255);
+   return (argb&0xff000000)|channel(0)|(channel(8)<<8)|(channel(16)<<16)
+ }
+ function tile(p,damage,neutral=false){
+   const mesh=model(p.id),fall=!p.hp,w=fall?96:width,h=fall?96:height;
+   const cx=w>>1,cy=fall?60:anchor;
+   const baseLight=neutral?.5:Turf.light(p.x,p.y);
+   const paint=!neutral&&edits[p.id];
+   const uv=fall&&paint?new Int16Array(w*h).fill(-1):null;
    const image=document.createElement('canvas');
    image.width=w;image.height=h;
    const c=image.getContext('2d'),raw=c.createImageData(w,h),rgb=new Uint32Array(raw.data.buffer);
@@ -242,9 +262,17 @@ const PillarArt=(()=>{
        if(zbuf[i]>q)return;
        zbuf[i]=q;
        const x=a[0]*k+b[0]*u+d[0]*v,y=a[1]*k+b[1]*u+d[1]*v,z=a[2]*k+b[2]*u+d[2]*v;
-       const light=round(6*mix(baseLight,Turf.light(p.x+x+sx*z,p.y+y*.78+sy*z),.37))/6;
+       const light=neutral?.5:round(6*mix(baseLight,Turf.light(p.x+x+sx*z,p.y+y*.78+sy*z),.37))/6;
        const [r,g,b0]=mineral(p.id,x,y,z,n,f.bias,light,damage);
-       rgb[i]=0xff000000|(b0<<16)|(g<<8)|r
+       rgb[i]=0xff000000|(b0<<16)|(g<<8)|r;
+       if(uv){
+         // Follow the original face as the wedge rotates. Freshly exposed
+         // interior facets keep their mineral texture.
+         const X=f.a[0]*k+f.b[0]*u+f.c[0]*v;
+         const Y=f.a[1]*k+f.b[1]*u+f.c[1]*v;
+         const Z=f.a[2]*k+f.b[2]*u+f.c[2]*v;
+         uv[i]=f.inside?-1:floor(anchor+(view*Y-Z)/px)*width+floor(width/2+X/px)
+       }
      })
    }
    // A narrow contact edge under overhangs. Keep sunlit ridges clear.
@@ -253,14 +281,24 @@ const PillarArt=(()=>{
      if(zbuf[i-w]-zbuf[i]>7||!rgb[i+w])
        rgb[i]=0xff000000|((color&0xfefefe)>>1)+((color&0xfcfcfc)>>2)
    }
+   if(neutral)originals[p.id]=rgb;
+   if(paint){
+     const base=originals[p.id];
+     if(uv){
+       for(let i=0;i<uv.length;i++){
+         const j=uv[i];
+         if(base[j]&&paint.has(j))rgb[i]=painted(paint.get(j),base[j],rgb[i])
+       }
+     }else for(const [i,color] of paint)rgb[i]=painted(color,base[i],rgb[i])
+   }
    c.putImageData(raw,0,0);
    return {image,cx,cy}
  }
  function draw(g,p){
    const hurt=p.hp?(p.hp===6?0:p.hp>=4?1:p.hp>=2?2:3):0;
    const key=p.hp?'live'+hurt:'fall'+min(48,floor(p.age*60));
-   if(!p.art||key!==p.art.key||p.art.x!==p.x||p.art.y!==p.y)
-     p.art={...tile(p,hurt),key,x:p.x,y:p.y};
+   if(!p.art||key!==p.art.key||p.art.x!==p.x||p.art.y!==p.y||p.art.paint!==edits[p.id])
+     p.art={...tile(p,hurt),key,x:p.x,y:p.y,paint:edits[p.id]};
    const {image,cx,cy}=p.art;
    const x=round(p.x),y=round(p.y),swipe=(p.flash||0)*sin(p.flash*6);
    g.imageSmoothingEnabled=false;
@@ -302,5 +340,5 @@ const PillarArt=(()=>{
    }
    Turf.foreground(g,p.x,p.y+p.radius*.32)
  }
- return {dimensions,shade,draw}
+ return {dimensions,shade,draw,frame,apply}
 })();

@@ -55,14 +55,17 @@ Wardrobe.bindShapes(bindShape);
 const storageKey='project-pixelz.sprites.v1', BLACK=0x1000000;
 const board=el('board'),view=el('view'),preview=el('preview'),heroNames={billy:'比利',manato:'狛野真斗',silver:'安比',classic:'棕发剑士'};
 const dirLabels=['正右','右下','正面','左下','正左','左上','背面','右上'],dirOrder=[4,3,2,1,0,7,6,5];
-const hist=[],future=[],partsByDir=new Map(),minmax=(n,a,b)=>Math.max(a,Math.min(n,b));
+const partsByDir=new Map(),minmax=(n,a,b)=>Math.max(a,Math.min(n,b));
+const libraries={hero:{hist:[],future:[]},scene:{hist:[],future:[],id:'maple-gold'}};
+let {hist,future}=libraries.hero;
 const hex=c=>(c&0xffffff).toString(16).padStart(6,'0').toUpperCase(),color=c=>'#'+hex(c);
 const different=(a,b)=>a.length!==b.length||a.some((c,i)=>c!==b[i]);
 const changed=(v,k)=>!sameShape(shapes[v][k],source[k])||different(db[v][k],base[v][k]);
 let who='manato',dir=1,id='m_threeRight',brush='pen',ink=0xda3742,grid=true,axis=false,mirror=false,filter='pose',action='idle',bg=0;
 let zoomBy=0,cell=1,hover=null,box=null,stroke=null,comparing=false,timer=0,lastPose,lastScale,frame,clockStart=0;
 let pausedBefore=false,saved=true,saveNote='',started=false;
-const part=()=>Parts[id],current=()=>db[who][id],original=()=>base[who][id];
+/*SCENERY*/
+const part=()=>isScene()?source[id]:Parts[id],current=()=>db[who][id],original=()=>base[who][id];
 const mirrorDir=d=>(12-d)%8;
 function getHead(d,hero=who){
  if(hero==='billy')return ['b_side','b_three','b_front','b_three','b_side','b_turn','b_back','b_turn'][d];
@@ -90,8 +93,9 @@ function status(){
  el('state').classList.toggle('warn',!saved||!!saveNote);
 }
 function pack(forStorage=false){
+ if(isScene())return scenes.pack();
  const edits=[];
- for(const [v,map] of Object.entries(db))for(const [k,arr] of Object.entries(map)){
+ for(const v of Object.keys(heroNames))for(const [k,arr] of Object.entries(db[v])){
    const shape=shapes[v][k],resized=!sameShape(shape,source[k]);
    const pixels=[];arr.forEach((c,i)=>{if(c!==(resized?0:base[v][k][i]))pixels.push([i,c])});
    // An empty delta in a local save means the user restored a built-in edit.
@@ -100,9 +104,10 @@ function pack(forStorage=false){
  return {format:'Project-PixelZ/Pixels',version:edits.some(e=>e.p)?2:1,edits};
 }
 function unpack(data){
+ if(isScene())return scenes.unpack(data);
  if(data?.format!=='Project-PixelZ/Pixels'||![1,2].includes(data.version)||!Array.isArray(data.edits)||data.edits.length>450)throw Error('请选择画板导出的 JSON');
  return data.edits.map(({hero:v,id:k,w,h,p,pixels})=>{
-   if(typeof v!=='string'||typeof k!=='string'||!Object.hasOwn(db,v)||!Object.hasOwn(db[v],k)||![w,h].every(n=>Number.isInteger(n)&&n>0&&n<=maxSize)||!Array.isArray(pixels)||pixels.length>w*h)throw Error('部件版本或尺寸不一致');
+   if(typeof v!=='string'||typeof k!=='string'||!Object.hasOwn(heroNames,v)||!Object.hasOwn(db[v],k)||![w,h].every(n=>Number.isInteger(n)&&n>0&&n<=maxSize)||!Array.isArray(pixels)||pixels.length>w*h)throw Error('部件版本或尺寸不一致');
    const resized=data.version===2&&p!==undefined;
    if(resized?(!Array.isArray(p)||p.length!==2||!p.every(n=>Number.isInteger(n)&&Math.abs(n)<=maxSize*2)):(source[k].w!==w||source[k].h!==h))throw Error('文件中的部件尺寸或锚点不匹配');
    const shape=resized?{w,h,p}:source[k],arr=resized?Array(w*h).fill(0):base[v][k].slice();
@@ -114,11 +119,15 @@ function unpack(data){
  });
 }
 function persist(){
- try{localStorage.setItem(storageKey,JSON.stringify(pack(true)));saved=true;saveNote=''}
+ try{localStorage.setItem(isScene()?scenes.storage:storageKey,JSON.stringify(pack(true)));saved=true;saveNote=''}
  catch{saved=false}
  status();
 }
 function assign(v,k,arr,shape){
+ if(v==='scene'){
+   for(let i=0;i<arr.length;i++)db.scene[k][i]=arr[i];
+   return
+ }
  db[v][k].splice(0,db[v][k].length,...arr);
  if(shape){
    shapes[v][k]=shape;
@@ -137,12 +146,18 @@ try{
  const str=localStorage.getItem(storageKey);
  if(str)for(const {v,k,arr,shape} of unpack(JSON.parse(str)))assign(v,k,arr,shape);
 }catch(e){if(e.name==='SecurityError'||e.name==='QuotaExceededError')saved=false;else saveNote='存档不兼容'}
+libraries.scene.saved=true;libraries.scene.saveNote='';
+try{scenes.restore()}catch(e){
+ if(e.name==='SecurityError'||e.name==='QuotaExceededError')libraries.scene.saved=false;
+ else libraries.scene.saveNote='场景存档不兼容'
+}
 Wardrobe.redrawIcons();
 status();
 function before(refs=[[who,id]]){
  return {who,dir,id,parts:refs.map(([v,k])=>({v,k,old:db[v][k].slice(),oldShape:shapes[v][k]}))};
 }
 function updateAfter(record){
+ if(isScene())for(const p of record.parts)scenes.apply(p.k);
  if(record.parts.some(p=>!sameShape(p.oldShape,p.nextShape))){
    box=hover=null;zoomBy=0;layout();
  }
@@ -171,25 +186,34 @@ function saveBlob(blob,filename){
 }
 function outPNG(){
  const {w,h}=part(),c=document.createElement('canvas');c.width=w;c.height=h;
- paintPixels(c.getContext('2d'),current(),w,h,1,0,0,flipped());
- c.toBlob(b=>saveBlob(b,heroNames[who]+'-'+pixelPartInfo(who,id).name+'.png'),'image/png');
+ if(isScene())c.getContext('2d').drawImage(scenes.image(id,current()),0,0);
+ else paintPixels(c.getContext('2d'),current(),w,h,1,0,0,flipped());
+ const name=isScene()?scenes.entries.get(id).name:heroNames[who]+'-'+pixelPartInfo(who,id).name;
+ c.toBlob(b=>saveBlob(b,name+'.png'),'image/png');
 }
 let readPNG=false;
 async function loadFile(file){
  if(!file)return;
- if(file.size>4000000)throw Error('文件过大');
+ if(file.size>(isScene()?12000000:4000000))throw Error('文件过大');
+ const target=who,key=id;
  if(!readPNG){
-  const patches=unpack(JSON.parse(await file.text()));
+  const data=JSON.parse(await file.text());
+  if(who!==target||stroke)return;
+  const patches=unpack(data);
   if(!patches.length)return message('文件没有修改记录');
   const rec=before(patches.map(p=>[p.v,p.k]));
   for(const p of patches)assign(p.v,p.k,p.arr,p.shape);
-  commit(rec);message('已载入 '+patches.length+' 个部件，可撤销');return;
+  commit(rec);message('已载入 '+patches.length+(isScene()?' 件素材':' 个部件')+'，可撤销');return;
  }
  const {w,h}=part(),bitmap=await createImageBitmap(file);
+ if(who!==target||id!==key||stroke){bitmap.close();return}
  if(bitmap.width!==w||bitmap.height!==h){bitmap.close();throw Error('需要 '+w+' × '+h+' 像素的 PNG')}
  const c=document.createElement('canvas');c.width=w;c.height=h;
  const g=c.getContext('2d');g.drawImage(bitmap,0,0);bitmap.close();
  const buf=g.getImageData(0,0,w,h).data,rec=before();
+ if(isScene()){
+   assign(who,id,scenes.decode(buf));commit(rec);message('已导入素材，可撤销');return
+ }
  for(let i=0;i<w*h;i++){
   const j=i*4;current()[indexAt(i%w,Math.floor(i/w))]=buf[j+3]<128?0:((buf[j]<<16|buf[j+1]<<8|buf[j+2])||BLACK);
  }
@@ -202,7 +226,7 @@ el('inputFile').onchange=e=>loadFile(e.target.files[0]).catch(e=>message(e insta
 el('pngSave').onclick=outPNG;
 el('pngRead').onclick=()=>pickFile(true);
 el('projectRead').onclick=()=>pickFile(false);
-el('projectSave').onclick=()=>saveBlob(new Blob([JSON.stringify(pack())],{type:'application/json'}),'Project-PixelZ-像素修改.json');
+el('projectSave').onclick=()=>saveBlob(new Blob([JSON.stringify(pack())],{type:'application/json'}),isScene()?'Project-PixelZ-场景素材.json':'Project-PixelZ-像素修改.json');
 function fileMenu(visible){
  el('menu').hidden=!visible;
  el('file').setAttribute('aria-expanded',String(visible));
@@ -211,9 +235,9 @@ el('file').onclick=()=>fileMenu(el('menu').hidden);
 root.addEventListener('click',e=>{if(!el('file').contains(e.target))fileMenu(false)});
 rail.addEventListener('click',()=>fileMenu(false));
 el('resetAll').onclick=()=>{
- const scope=billy3D()?'所有朝向的头部':'全部部件';
- if(!confirm('还原'+heroNames[who]+'的'+scope+'？可以用撤销恢复。'))return;
- const keys=billy3D()?[...billyHeads]:Object.keys(db[who]);
+ const scope=isScene()?'全部场景素材':heroNames[who]+'的'+(billy3D()?'所有朝向的头部':'全部部件');
+ if(!confirm('还原'+scope+'？可以用撤销恢复。'))return;
+ const keys=isScene()?[...scenes.edits.keys()]:billy3D()?[...billyHeads]:Object.keys(db[who]);
  const rec=before(keys.map(k=>[who,k]));
  for(const {v,k} of rec.parts)assign(v,k,base[v][k],source[k]);
  commit(rec);
@@ -273,6 +297,7 @@ function rosterHeads(){
 }
 rosterHeads();
 function refreshThumbs(){
+ if(isScene())return scenes.thumbs();
  rosterHeads();
  for(const b of all('#dirs button'))thumb(b.firstChild,who,getHead(+b.dataset.dir),reflect(+b.dataset.dir));
  for(const b of all('#list button')){
@@ -292,7 +317,9 @@ function visibleParts(d){
  return partsByDir.get(hash);
 }
 function partList(){
+ if(isScene())return scenes.list();
  const list=el('list'),pose=visibleParts(dir);
+ delete list.dataset.category;
  const ids=filter==='pose'?[...pose]:Object.keys(db[who]).filter(k=>editable(k)&&(base[who][k].some(Boolean)||pose.has(k)));
  if(!ids.includes(id))ids.unshift(id);
  list.replaceChildren();
@@ -325,17 +352,56 @@ function setHero(v){
  if(Parts.front.variant!==v)Wardrobe.select(v==='billy'||v==='manato'?v:v==='silver');
  who=v;
 }
+function libraryFor(v){
+ const scene=v==='scene',name=scene?'scene':'hero';
+ if(scene!==isScene()){
+   Object.assign(scene?libraries.hero:libraries.scene,{who,id,ink,saved,saveNote});
+   const next=libraries[name];
+   hist=next.hist;future=next.future;
+   ink=next.ink??((0xff000000|ink)>>>0);
+   saved=next.saved;saveNote=next.saveNote;
+   status()
+ }
+ shell.dataset.library=name;
+ host.classList.toggle('scenery',scene);
+ marks('#librarySwitch button','library',name);
+ el('filter').hidden=el('dirs').hidden=el('acts').hidden=scene;
+ el('sceneFilter').hidden=el('variants').hidden=el('habitat').hidden=el('opacityRow').hidden=!scene;
+ el('scene').hidden=scene&&!scenes.plain;
+ el('paneLibrary').textContent=scene?'场景素材':'角色部件';
+ el('paletteTitle').textContent=scene?'素材色板':'部件色板';
+ el('pngLabel').textContent=scene?'导出当前素材':'导出当前部件';
+ el('restore').lastChild.textContent=scene?'还原素材':'还原部件';
+ el('restore').title=scene?'还原当前素材，可撤销':'还原当前部件，可撤销';
+ el('compare').title='按住查看原图（空格）';
+ preview.title=scene?'当前素材预览':'点击角色选取部件';
+}
+function returnToHero(){
+ const v=Parts.front.variant;
+ choose(v,dir,libraries.hero.who===v?libraries.hero.id:null)
+}
+for(const b of all('#librarySwitch button'))b.onclick=()=>{
+ if(stroke||motion.active||b.dataset.library===(isScene()?'scene':'hero'))return;
+ if(isScene())returnToHero();
+ else choose('scene',dir,libraries.scene.id)
+};
 function choose(v,d,k=null){
  if(stroke)return;
  const oldTop=el('list').scrollTop,keepList=v===who&&d===dir;
- setHero(v);dir=d;id=k&&editable(k)?k:getHead(d);
- el('resetAll').lastChild.textContent=billy3D()?'还原全部头部':'还原当前角色';
+ if(comparing)compare(false);
+ libraryFor(v);
+ if(v==='scene'){
+   who=v;id=k||libraries.scene.id;scenes.load(id)
+ }else{
+   setHero(v);dir=d;id=k&&editable(k)?k:getHead(d)
+ }
+ el('resetAll').lastChild.textContent=isScene()?'还原全部场景素材':billy3D()?'还原全部头部':'还原当前角色';
  hover=box=null;zoomBy=0;comparing=false;
  el('weaponPick').hidden=v!=='classic';el('weaponPick').selectedIndex=weapon;
  root.querySelector('[data-act="walk"]').hidden=v==='classic';
  root.querySelector('[data-act="attack"]').textContent=v==='billy'?'射击':'攻击';
  if(action==='walk'&&v==='classic')action='run';
- el('currentHero').textContent=heroNames[who];
+ el('currentHero').textContent=isScene()?'场景素材':heroNames[who];
  marks('#dirs button','dir',dir);
  marks('#acts button','act',action);
  partList();syncArt();layout();
@@ -346,7 +412,7 @@ function choose(v,d,k=null){
 for(const b of all('#filter button'))b.onclick=()=>{filter=b.dataset.list;partList();refreshThumbs();el('list').scrollTop=0};
 el('weaponPick').onchange=e=>{changeWeapon(e.target.selectedIndex);choose(who,dir)};
 function syncArt(){
- const {w,h}=part(),info=pixelPartInfo(who,id),shared=isHead()&&dir!==mirrorDir(dir)&&!link();
+ const {w,h}=part(),info=isScene()?scenes.entries.get(id):pixelPartInfo(who,id),shared=isHead()&&dir!==mirrorDir(dir)&&!link();
  el('title').textContent=isHead()?'头部 · '+dirLabels[dir]:info.name;
  el('size').textContent=w+' × '+h+' px';
  el('reference').hidden=!isHead();
@@ -364,7 +430,7 @@ function syncArt(){
 function hint(){
  const touch=matchMedia('(pointer:coarse)').matches;
  let tip={pen:touch?'拖动绘制，点吸管取色':'左键绘制　右键擦除　Alt 取色',erase:touch?'拖动擦除':'拖动擦除　Alt 取色',pick:'点击像素取色',line:'拖动绘制直线',bucket:'点击填充连续同色区域',select:box?'拖动或方向键移动　Del 清空　Esc 取消':'框选像素后拖动，或按方向键微调'}[brush];
- if(!isHead()&&!visibleParts(dir).has(id))tip='动作部件 · '+tip;
+ if(!isScene()&&!isHead()&&!visibleParts(dir).has(id))tip='动作部件 · '+tip;
  if(isHead()&&el('refHero').value)tip='参考层仅用于对齐，取色来自当前角色';
  el('hint').textContent=tip;
 }
@@ -374,20 +440,41 @@ function palette(){
  const light=c=>(c>>16&255)*.3+(c>>8&255)*.55+(c&255)*.15;
  colors.sort((a,b)=>light(a)-light(b));
  el('swatches').replaceChildren();el('count').textContent=colors.length+' 色';
- for(const c of colors){
-   const b=document.createElement('button');b.className='chip';b.title=color(c);b.dataset.ink=c;b.setAttribute('aria-label',b.title);b.style.backgroundColor=b.title;
-   b.onclick=()=>setInk(c);el('swatches').append(b);
+ // Reeds can have hundreds of alpha and light combinations. Show a
+ // representative range first, keeping exact RGBA values for picking.
+ const more=el('moreSwatches');
+ const compact=isScene()&&colors.length>54;
+ more.hidden=!compact;
+ function swatches(expanded){
+   el('swatches').replaceChildren();
+   const visible=compact&&!expanded?Array.from({length:36},(_,i)=>colors[Math.round((colors.length-1)*i/35)]):colors;
+   for(const c of visible){
+     const b=document.createElement('button');b.className='chip';b.dataset.ink=c;
+     b.title=color(c)+(isScene()?' · '+opacityLabel(c):'');
+     b.setAttribute('aria-label',b.title);b.style.backgroundColor=color(c);
+     b.onclick=()=>setInk(c);el('swatches').append(b);
+   }
+   more.textContent=expanded?'收起色板':'展开全部 '+colors.length+' 色';
+   more.setAttribute('aria-expanded',String(expanded));
+   updateColor()
  }
- updateColor();
+ more.onclick=()=>swatches(more.getAttribute('aria-expanded')!=='true');
+ swatches(false)
 }
+const opacityLabel=c=>Math.max(1,Math.round((c>>>24)*100/255))+'%';
 function updateColor(){
  el('hex').value=hex(ink);el('well').style.background=color(ink);el('picker').value=color(ink);
+ if(isScene()){
+   el('opacity').value=ink>>>24;
+   el('opacityValue').textContent=opacityLabel(ink)
+ }
  marks('.chip','ink',brush==='erase'?0:ink);
  el('clearColor').classList.toggle('on',brush==='erase');
 }
 function setInk(c){
  if(!c)return tool('erase');
- ink=c;if(['pick','erase','select'].includes(brush))tool('pen');updateColor();redraw();
+ ink=c;
+ if(['pick','erase','select'].includes(brush))tool('pen');updateColor();redraw();
 }
 function tool(t){
  if(stroke)return;
@@ -396,10 +483,12 @@ function tool(t){
 }
 for(const b of all('[data-tool]'))b.onclick=()=>tool(b.dataset.tool);
 el('clearColor').onclick=()=>tool('erase');
-el('picker').oninput=e=>setInk(parseInt(e.target.value.slice(1),16)||BLACK);
+const setRGB=rgb=>setInk(isScene()?((ink&0xff000000)|rgb)>>>0:rgb||BLACK);
+el('opacity').oninput=e=>setInk((Number(e.target.value)<<24|ink&0xffffff)>>>0);
+el('picker').oninput=e=>setRGB(parseInt(e.target.value.slice(1),16));
 el('hex').onchange=e=>{
  const str=e.target.value.trim().replace(/^#/,'');
- if(/^[a-f0-9]{6}$/i.test(str))setInk(parseInt(str,16)||BLACK);
+ if(/^[a-f0-9]{6}$/i.test(str))setRGB(parseInt(str,16));
  else{message('请输入 6 位颜色值');updateColor()}
 };
 el('hex').onfocus=e=>e.target.select();
@@ -407,23 +496,40 @@ function layout(){
  if(host.hidden)return;
  const {w,h}=comparing?source[id]:part();
  const z=Math.max(1,Math.floor(Math.min((view.clientWidth-22)/w,(view.clientHeight-22)/h)));
- cell=minmax(Math.round(z*Math.pow(1.23,zoomBy)),2,90);
- const W=cell*w,H=cell*h,ratio=Math.min(2,window.devicePixelRatio||1);
+ const minCell=isScene()?1:2;
+ const maxCell=isScene()?Math.min(90,Math.floor(4096/Math.max(w,h))):90;
+ // Step by whole pixels at low magnifications so each +/− changes zoom.
+ const zoomed=Math.round(z*Math.pow(1.23,zoomBy));
+ const sceneZoom=zoomBy>=0?Math.max(z+zoomBy,zoomed):Math.min(z+zoomBy,zoomed);
+ cell=minmax(isScene()?sceneZoom:zoomed,minCell,maxCell);
+ const W=cell*w,H=cell*h,ratio=isScene()?1:Math.min(2,window.devicePixelRatio||1);
  board.width=Math.round(W*ratio);board.height=Math.round(H*ratio);
  board.style.width=W+'px';board.style.height=H+'px';
  board.getContext('2d').setTransform(board.width/W,0,0,board.height/H,0,0);
- el('fit').textContent=cell+'×';el('plus').disabled=cell>=90||zoomBy>=10;el('minus').disabled=cell<=2;
+ el('fit').textContent=cell+'×';el('plus').disabled=cell>=maxCell||zoomBy>=16;el('minus').disabled=cell<=minCell;
  view.scrollLeft=(view.scrollWidth-view.clientWidth)/2;view.scrollTop=(view.scrollHeight-view.clientHeight)/2;
  redraw();
 }
 el('refHero').onchange=()=>{el('alphaBar').hidden=!el('refHero').value;hint();redraw()};
 el('alpha').oninput=e=>{el('alphaValue').textContent=e.target.value+'%';redraw()};
+const checks=document.createElement('canvas');
+let checker;
+function backgroundPattern(g,size){
+ if(checker&&checks.width===2*size)return checker;
+ checks.width=checks.height=2*size;
+ const c=checks.getContext('2d');
+ c.fillStyle='#fff';c.fillRect(0,0,2*size,2*size);
+ c.fillStyle='#edf0f5';c.fillRect(0,0,size,size);c.fillRect(size,size,size,size);
+ return checker=g.createPattern(checks,'repeat')
+}
 function redraw(){
  if(host.hidden)return;
  const {w,h}=comparing?source[id]:part(),W=w*cell,H=h*cell,g=board.getContext('2d');
- g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#edf0f5';
- for(let y=0;y<h;y++)for(let x=y%2;x<w;x+=2)g.fillRect(x*cell,y*cell,cell,cell);
- paintPixels(g,comparing?original():current(),w,h,cell,0,0,flipped());
+ g.fillStyle=backgroundPattern(g,isScene()?cell*Math.ceil(8/cell):cell);g.fillRect(0,0,W,H);
+ if(isScene()){
+   g.imageSmoothingEnabled=false;
+   g.drawImage(scenes.image(id,comparing?original():current()),0,0,W,H)
+ }else paintPixels(g,comparing?original():current(),w,h,cell,0,0,flipped());
  const ref=el('refHero').value;
  if(isHead()&&ref&&!comparing){
    const k=getHead(dir,ref),src=shapes[ref][k],flip=reflect(dir,ref);
@@ -444,7 +550,7 @@ function redraw(){
    const a=[box.x*cell+1,box.y*cell+1,box.w*cell-2,box.h*cell-2];
    g.strokeRect(...a);g.setLineDash([5,4]);g.strokeStyle='#1268ee';g.strokeRect(...a);g.restore();
  }
- if(hover&&!comparing){
+ if(hover&&!comparing&&cell>3){
    const x=hover.x*cell,y=hover.y*cell;
    g.strokeStyle='#181921cc';g.strokeRect(x+.5,y+.5,cell-1,cell-1);
    g.strokeStyle='#ffffffdf';g.strokeRect(x+1.5,y+1.5,cell-3,cell-3);
@@ -563,6 +669,7 @@ function gunFrame(i,f){
 const previewBase=()=>who==='billy'?.84:action==='attack'?.71:who==='manato'?.89:.84;
 function previewDraw(){
  if(host.hidden||host.classList.contains('animating'))return;
+ if(isScene())return scenes.previewArt();
  const g=preview.getContext('2d'),w=preview.width,h=preview.height;
  const t=(performance.now()-clockStart)/1000;
  const guns=who==='billy',duration=guns?Hero.stages[1][0].frames:Hero.seriesFrames(weapon);
@@ -583,11 +690,11 @@ function previewDraw(){
 }
 function runPreview(){
  if(host.hidden)return;
- if(action!=='idle'||who==='manato'||who==='billy'||StudioMotion.lookup('idle',weapon))previewDraw();
+ if(!isScene()&&(action!=='idle'||who==='manato'||who==='billy'||StudioMotion.lookup('idle',weapon)))previewDraw();
  frame=requestAnimationFrame(runPreview);
 }
 preview.onclick=e=>{
- if(!lastPose||stroke)return;
+ if(isScene()||!lastPose||stroke)return;
  const r=preview.getBoundingClientRect(),x=Math.round(.5*preview.width),y=Math.round(preview.height*previewBase());
  const i=Hero.O+Math.floor(((e.clientX-r.left)*preview.width/r.width-x)/lastScale);
  const j=Hero.B+Math.floor(((e.clientY-r.top)*preview.height/r.height-y)/lastScale);
@@ -611,7 +718,10 @@ function openStudio(next=motion.active){
  if(!ready||host.inert)return;
  fileMenu(false);
  showPane('center');
- if(!host.hidden){motion.switchTo(next);focusCanvas();return}
+ if(!host.hidden){
+   if(next&&isScene()){finish();returnToHero()}
+   motion.switchTo(next);focusCanvas();return
+ }
  clearInputs();cursor=null;
  pausedBefore=paused;paused=true;if(soundOn)audioEnable(true);
  window.pixelPainting=true;host.hidden=false;
@@ -619,7 +729,10 @@ function openStudio(next=motion.active){
  const v=Parts.front.variant;
  const previousPart=started&&who===v?id:null;
  if(!started)dir=1;
- choose(v,dir,previousPart);started=true;
+ if(isScene()&&!next)choose('scene',dir,id);
+ else if(isScene())returnToHero();
+ else choose(v,dir,previousPart);
+ started=true;
  tool(brush);clockStart=performance.now();runPreview();
  if(next!==motion.active)motion.switchTo(next);
  else if(next)motion.sync();
@@ -630,13 +743,13 @@ function closeStudio(toGame){
  if(host.hidden)return;
  if(motion.active)motion.leave();
  finish();compare(false);fileMenu(false);el('toast').hidden=true;
- host.hidden=true;delete shell.dataset.studio;window.pixelPainting=false;cancelAnimationFrame(frame);
+ host.hidden=true;delete shell.dataset.studio;delete shell.dataset.library;window.pixelPainting=false;cancelAnimationFrame(frame);
  clearInputs();cursor=null;demoCache.length=0;Wardrobe.redrawIcons();rosterHeads();
  if(toGame){
    if(mode!==0)setMode(0);
    if(auto)manual();
    paused=false;
-   if(hero.act!=='attack'&&hero.act!=='dash'){
+   if(!isScene()&&hero.act!=='attack'&&hero.act!=='dash'){
      Object.assign(hero,{aim:dir,d:dir,bearing:dir,head:dir,drag:0,pivot:0});
      refreshPose(hero);
    }
@@ -660,7 +773,7 @@ window.addEventListener('keydown',e=>{
  e.stopImmediatePropagation();
  if(host.inert)return;
  if(k==='Escape'&&!el('menu').hidden){fileMenu(false);el('file').focus();return}
- if(k==='KeyC'&&!cmd&&!e.altKey&&!sizeDialog.open&&!stroke&&!motion.dragging&&!root.activeElement?.matches('input,select,textarea')){
+ if(!isScene()&&k==='KeyC'&&!cmd&&!e.altKey&&!sizeDialog.open&&!stroke&&!motion.dragging&&!root.activeElement?.matches('input,select,textarea')){
    e.preventDefault();if(!e.repeat)document.getElementById('identity').click();return;
  }
  if(k==='Space'&&rail.contains(e.target))return;
@@ -668,6 +781,10 @@ window.addEventListener('keydown',e=>{
  if(sizeDialog.open){
    if(k==='Enter'&&root.activeElement?.type==='number'){e.preventDefault();el('resizeApply').click()}
    return;
+ }
+ if(root.activeElement===el('sceneFilter')||root.activeElement===el('opacity')){
+   if(k==='Escape'||k==='Enter')board.focus({preventScroll:true});
+   if(!cmd)return
  }
  if(root.activeElement===el('hex')){
    if(k==='Enter'||k==='Escape'){if(k==='Escape')updateColor();el('hex').blur();board.focus({preventScroll:true})}
@@ -701,10 +818,16 @@ window.addEventListener('pagehide',()=>finish());
 function openLink(){
  const requested=new URLSearchParams(location.search).get('hero');
  const valid=Wardrobe.roster.includes(requested);
- if(valid&&host.hidden)setHero(requested);
+ if(valid&&host.hidden&&!isScene())setHero(requested);
  if(location.hash==='#paint'||location.hash==='#motion'){
    openStudio(location.hash==='#motion');
-   if(valid&&location.hash==='#paint')choose(requested,2);
+   if(location.hash==='#paint'){
+     const query=new URLSearchParams(location.search);
+     if(query.get('library')==='scene'){
+       const key=query.get('asset');
+       choose('scene',dir,scenes.entries.has(key)?key:libraries.scene.id)
+     }else if(valid)choose(requested,2)
+   }
  }
 }
 window.addEventListener('hashchange',()=>{if(location.hash)openLink()});
